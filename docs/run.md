@@ -175,7 +175,7 @@ To stop the server, press `Ctrl+C` in its terminal. It waits up to about 5 secon
 - **On the Viðburðastjórar page** you can also send a teacher a new code, deactivate or reactivate them, and make them an admin or remove that. The same page makes an active student an event manager, or takes that role away, which also removes them as co-teacher of every event. When a deactivated teacher or a student who lost the role still owns events, the message says how many; an admin moves them with **Færa umsjón**. You can't deactivate yourself or remove your own admin rights; another admin can.
 - **Fá nýjan kóða** on the login page prints a new code in the terminal; the old code stops working once the new one is printed. Each kennitala gets at most one new code every 10 minutes, counting codes an admin sends. The page shows the same message every time, even when no code is sent, on purpose. To test without the limit, add `NEW_CODE_LIMIT=off` to your `.env`; the terminal then says `NEW_CODE_LIMIT=off: "Fá nýjan kóða" has no 10-minute limit (development only).` It only works with `NODE_ENV=development`.
 - **5 wrong codes** for the same kennitala lock it for 15 minutes. While it is locked, even the right code gives "Kennitala eða kóði er rangur".
-- **Dates.** Stjórnendasvæði → **Dagsetningar og frestir**: add and remove Sæludagar days, and set when sign-up opens and closes and the course-choice deadline (each a date and a time, in Icelandic time). Stjórnendasvæði shows the current values.
+- **Dates.** Stjórnendasvæði → **Dagsetningar og frestir**: add and remove Sæludagar days, and set when sign-up opens and closes and the course-choice deadline (each a date and a time, in Icelandic time). "Upplýsingar" shows the current values.
 - **Import students.** Save this as `nemendur.csv` (fake data; UTF-8, or Windows-1252 as Excel saves it):
   ```
   kennitala;nafn;netfang;braut;afangi
@@ -440,7 +440,7 @@ Result: PASS
 | `PORT` | Port the site listens on | `3000` |
 | `BASE_URL` | Public address of the site, used in emails | `http://localhost:3000` |
 | `SCHOOL_NAME` | Shown in the header and the title: "Sæludagar – {SCHOOL_NAME}". Set it to `Fjölbrautaskólinn í Breiðholti` | empty |
-| `CONTACT_EMAIL` | The school's contact address for Sæludagar, shown on "Upplýsingar" and "Persónuvernd" (BR-58). **Required in production**: the site refuses to start without a valid address. May be empty in development | empty |
+| `CONTACT_EMAIL` | The school's contact address for Sæludagar, shown in the footer of every page and on "Persónuvernd" (BR-58). **Required in production**: the site refuses to start without a valid address. May be empty in development | empty |
 | `PRIVACY_EMAIL` | The school's data protection officer, shown on "Persónuvernd" (BR-58). **Required in production**, like `CONTACT_EMAIL` | empty |
 | `DATABASE_PATH` | SQLite database file | `./data/saeludagar.db` |
 | `UPLOAD_DIR` | Event images | `./uploads` |

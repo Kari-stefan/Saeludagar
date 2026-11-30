@@ -7,6 +7,7 @@ import {
 } from '../src/config.js';
 import { migrate, SCHEMA_VERSION } from '../src/db/migrate.js';
 import { dictionaries } from '../src/i18n/index.js';
+import { signUp } from '../src/services/signups.js';
 import { Browser, insertEvent, startSite, tempDatabase } from './helpers.js';
 
 let site;
@@ -346,6 +347,9 @@ describe('database (§7)', () => {
       assert.deepEqual(rows('events'), eventsBefore.map(({ braut_restricted: _flag, ...row }) => ({
         ...row, short_description_is: null, short_description_en: null,
       })));
+      // BR-24: an event that had brautir without the flag is only for those brautir from now on.
+      old.db.prepare("UPDATE settings SET signup_opens_at = '2027-02-01T00:00:00Z', signup_closes_at = '2027-03-10T00:00:00Z'").run();
+      assert.equal(signUp(old.db, student, tagged, new Date('2027-03-01T12:00:00Z')).error, 'signups.errors.braut');
       // BR-73: the table for the kept messages exists and takes a row.
       old.db.prepare("INSERT INTO event_messages (event_id, subject, body, sent_at) VALUES (?, 'Efni', 'Texti', '2027-03-01T10:00:00Z')").run(tagged);
       assert.equal(old.db.prepare('SELECT COUNT(*) FROM event_messages').pluck().get(), 1);

@@ -57,7 +57,7 @@ There is no linter, formatter, type checker or coverage tool in this repository.
 
 - Escape all data with `<%= %>`. Use `<%- %>` only to include your own partials: every use under `src/views/` is an `include(...)`. Reason: AGENT_START §9 item 5.
 - Start a view with `<%- include('../partials/header', { pageTitle: t('pages.points') }) %>` and end it with `<%- include('../partials/footer') %>`. Put a `<%# ... -%>` comment at the top saying what the page is and which rule it serves. Use the field partial `src/views/partials/field.ejs` for labelled inputs and `form-errors.ejs` plus `flash.ejs` for messages.
-- Views get `t`, `lang`, `formatDate`, `formatDateTime`, `formatDays` (the Sæludagar days as ranges, §11), `formatFee`, `eventText`, `currentUser`, `csrfToken`, `existingCsrfToken` and `takeFlash` from middleware (`applyLanguage` in `src/middleware/language.js`), not from the route. A route passes only page data: `res.render('student/points', { points })`. The view path has no extension and is relative to `src/views/`.
+- Views get `t`, `lang`, `formatDate`, `formatDateTime`, `formatDays` (the Sæludagar days as ranges, §11), `formatTimeRange`, `formatTimes` (the times on an event card, without "kl.", §11), `formatFee`, `eventText`, `currentUser`, `csrfToken`, `existingCsrfToken` and `takeFlash` from middleware (`applyLanguage` in `src/middleware/language.js`), not from the route. A route passes only page data: `res.render('student/points', { points })`. The view path has no extension and is relative to `src/views/`.
 - Put the CSRF field in every form that changes state:
 
 ```html
