@@ -17,11 +17,13 @@
 <body>
   <a class="skip-link" href="#main"><%= t('site.skipToContent') %></a>
   <%#
-    §6: logo, title and links in the middle, actions on the right. On narrow screens the links and
-    actions move into a drawer, a <details> element that works without JavaScript.
+    §6: the bar is as wide as the window. Wide screens: the logo in the top-left corner, the title
+    and the links in the middle, and the actions (log in or out, ÍS/EN, light/dark) in one row in the
+    top-right corner. Narrow screens: the logo, the title and a menu button, with the links and actions
+    in a drawer, a <details> element that works without JavaScript.
   -%>
   <header class="site-header">
-    <div class="container site-header__inner">
+    <div class="site-header__inner">
       <a class="site-logo" href="/"><img src="/img/logo.svg" alt="<%= t('site.logoAlt') %>" width="227" height="170"></a>
       <a class="site-title" href="/"><%= t('site.name') %><% if (locals.schoolName) { %><span class="visually-hidden"> – </span><span class="site-title__school"><%= schoolName %></span><% } %></a>
       <nav class="site-nav" aria-label="<%= t('nav.main') %>">

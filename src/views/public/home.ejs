@@ -1,6 +1,7 @@
 <%- include('../partials/header', { pageTitle: t('pages.home') }) %>
 <h1><%= t('pages.home') %></h1>
 <%# After "Skrá" or "Afskrá" on a card (BR-66), public/js/card-signup.js puts the server's new message and content into these two, so the sections, counts and message all come from the server. -%>
+<%# BR-63: while a search field is typed in, public/js/live-search.js fills each list's data-results wrapper from the page the form would open, and reads out its data-result-count in the status line beside it. -%>
 <div class="home-flash" data-home-flash>
   <%- include('../partials/flash') %>
 </div>
@@ -8,9 +9,10 @@
 <% if (days.length === 0) { -%>
 <p><%= t('home.noDays') %></p>
 <% } else { -%>
-<p class="lead"><%= t('home.days', { days: days.map((day) => formatDate(day)).join(', ') }) %></p>
+<p class="lead home-lead"><%= t('home.days', { days: formatDays(days) }) %></p>
 <% } -%>
 <% const otherNames = { search: 'q', sort: 'sort' }; -%>
+<% const othersCount = others.groups.reduce((sum, group) => sum + group.events.length, 0); -%>
 <% if (mine && days.length > 0) { -%>
 <%# BR-64: a student's own events first, with the "n/4" counter. M7 adds the course choice here. -%>
 <section class="home-section home-section--mine" id="mine-events" aria-labelledby="mine-heading">
@@ -21,18 +23,21 @@
     <% } -%>
   </div>
   <%- include('../partials/signup-window', { window }) %>
-  <% if (mine.total === 0) { -%>
-  <p class="empty"><%= t('home.mineNone') %></p>
-  <p><a class="button button--secondary" href="#other-events"><%= t('home.seeOthers') %></a></p>
-  <% } else if (mine.events.length === 0) { -%>
-  <p class="empty"><%= t('home.noMatches') %></p>
-  <% } else { -%>
-  <div class="card-grid">
-    <% for (const event of mine.events) { -%>
-    <%- include('../partials/event-card', { event, level: 3 }) %>
+  <p class="visually-hidden" role="status" data-results-status="mine"></p>
+  <div class="home-results" data-results="mine" data-result-count="<%= t('home.resultCount', { count: mine.events.length }) %>">
+    <% if (mine.total === 0) { -%>
+    <p class="empty"><%= t('home.mineNone') %></p>
+    <p><a class="button button--secondary" href="#other-events"><%= t('home.seeOthers') %></a></p>
+    <% } else if (mine.events.length === 0) { -%>
+    <p class="empty"><%= t('home.noMatches') %></p>
+    <% } else { -%>
+    <div class="card-grid">
+      <% for (const event of mine.events) { -%>
+      <%- include('../partials/event-card', { event, level: 3 }) %>
+      <% } -%>
+    </div>
     <% } -%>
   </div>
-  <% } -%>
 </section>
 <% } -%>
 <% if (managed) { -%>
@@ -45,13 +50,19 @@
     <h2 id="others-heading"><%= t('home.others') %></h2>
     <%- include('../partials/browse-controls', { id: 'others', label: t('home.searchOthers'), names: otherNames, values: others, filterable: true, anchor: 'other-events' }) %>
   </div>
-  <%- include('../partials/event-groups', { groups: others.groups, filtered: others.filtered, level: 3 }) %>
+  <p class="visually-hidden" role="status" data-results-status="others"></p>
+  <div class="home-results" data-results="others" data-result-count="<%= t('home.resultCount', { count: othersCount }) %>">
+    <%- include('../partials/event-groups', { groups: others.groups, filtered: others.filtered, level: 3 }) %>
+  </div>
 </section>
 <% } else { -%>
 <div class="home-section__head home-section__head--end">
   <%- include('../partials/browse-controls', { id: 'events', label: t('home.searchLabel'), names: otherNames, values: others, filterable: true, anchor: null }) %>
 </div>
-<%- include('../partials/event-groups', { groups: others.groups, filtered: others.filtered, level: 2 }) %>
+<p class="visually-hidden" role="status" data-results-status="events"></p>
+<div class="home-results" data-results="events" data-result-count="<%= t('home.resultCount', { count: othersCount }) %>">
+  <%- include('../partials/event-groups', { groups: others.groups, filtered: others.filtered, level: 2 }) %>
+</div>
 <% } -%>
 <% } -%>
 </div>
@@ -65,4 +76,5 @@
 <script src="/js/event-dialog.js" defer></script>
 <% } -%>
 <script src="/js/card-signup.js" defer></script>
+<script src="/js/live-search.js" defer></script>
 <%- include('../partials/footer') %>

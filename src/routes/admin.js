@@ -35,7 +35,7 @@ export function adminRouter({ config, db, kt, accounts }) {
   const router = express.Router();
   router.use(requireAdmin);
 
-  router.get('/', (req, res) => res.render('admin/home', { outbox: outboxStatus(db), settings: getSettings(db) }));
+  router.get('/', (req, res) => res.render('admin/home', { outbox: outboxStatus(db) }));
 
   // BR-54: Sæludagar days, the sign-up window and the course-choice deadline.
   const renderSettings = (res, status = 200, form = {}) => {

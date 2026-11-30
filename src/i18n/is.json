@@ -4,6 +4,11 @@
     "skipToContent": "Fara beint í efni",
     "logoAlt": "Merki skólans – heimasíða"
   },
+  "footer": {
+    "linksLabel": "Tenglar í síðufæti",
+    "contactHeading": "Hafðu samband",
+    "email": "Netfang:"
+  },
   "nav": {
     "main": "Aðalvalmynd",
     "login": "Innskráning",
@@ -75,12 +80,18 @@
   },
   "admin": {
     "home": {
-      "outboxHeading": "Tölvupóstur",
       "queued": "Í biðröð: {count}",
       "failed": "Tókst ekki að senda: {count}",
-      "pagesHeading": "Stjórnun",
-      "datesHeading": "Dagsetningar og frestir",
-      "changeDates": "Breyta dagsetningum og frestum"
+      "cards": {
+        "settings": "Sæludagar, skráningartími og frestur til að velja áfanga.",
+        "import": "Lestu inn nemendalista úr CSV-skrá.",
+        "codes": "Sendu öllum nemendum nýjan innskráningarkóða.",
+        "teachers": "Kennarar, stjórnendur og nemendur sem sjá um viðburði.",
+        "events": "Allir viðburðir, hver sér um þá og hve margir eru skráðir.",
+        "export": "Skrá fyrir skrifstofuna með mætingu og völdum áföngum.",
+        "purge": "Eyddu öllum nemendagögnum þegar Sæludögum er lokið.",
+        "audit": "Hver breytti skráningum, mætingu og vali á áföngum, og hvenær."
+      }
     },
     "teachers": {
       "promoteHeading": "Gera nemanda að viðburðastjóra",
@@ -233,6 +244,7 @@
   "format": {
     "dateTime": "{date}, kl. {time}",
     "timeRange": "kl. {start}–{end}",
+    "times": "{start}–{end}",
     "fee": "{amount} kr.",
     "free": "Ókeypis"
   },
@@ -280,6 +292,7 @@
   },
   "home": {
     "noDays": "Dagsetningar Sæludaga hafa ekki verið ákveðnar enn.",
+    "resultCount": "Fjöldi viðburða: {count}",
     "days": "Sæludagar: {days}",
     "allBrautir": "Allar brautir",
     "noEvents": "Engir viðburðir enn.",
@@ -350,7 +363,8 @@
     }
   },
   "events": {
-    "restricted": "Aðeins fyrir nemendur brautar",
+    "onlyFor": "Aðeins fyrir: {brautir}",
+    "onlyForLabel": "Aðeins fyrir",
     "signups": "{count} / {capacity} skráðir",
     "full": "Uppselt",
     "when": "Hvenær",
@@ -360,8 +374,9 @@
     "fee": "Þátttökugjald",
     "places": "Skráðir",
     "draftNotice": "Þessi viðburður er í drögum og nemendur sjá hann ekki.",
-    "backToAll": "Allir viðburðir",
+    "back": "Til baka",
     "publish": "Birta",
+    "manage": "Umsjón",
     "mine": "Viðburðir sem þú sérð um",
     "none": "Engir viðburðir enn.",
     "title": "Viðburður",
@@ -384,7 +399,6 @@
       "help": "Svona sjá nemendur viðburðinn.",
       "back": "Aftur í umsjón viðburðar",
       "link": "Forskoða",
-      "cardHeading": "Spjaldið á forsíðunni",
       "pageHeading": "Síða viðburðarins"
     },
     "delete": {
@@ -442,7 +456,7 @@
         "dayLimit": "Nemandinn er þegar skráður á {max} viðburði þennan dag, sem er hámarkið á einum degi."
       },
       "links": {
-        "attendance": "Mætingarlisti",
+        "attendance": "Skrá Mætingu",
         "message": "Senda póst",
         "print": "Prenta lista",
         "emails": "Netföng"
@@ -459,16 +473,19 @@
       "noDays": "Stjórnandi hefur ekki skráð Sæludaga enn, svo ekki er hægt að stofna viðburð.",
       "titleIs": "Heiti",
       "titleEn": "Heiti á ensku (valfrjálst)",
-      "descriptionIs": "Lýsing",
-      "descriptionEn": "Lýsing á ensku (valfrjálst)",
+      "shortDescriptionIs": "Stutt lýsing",
+      "shortDescriptionEn": "Stutt lýsing á ensku (valfrjálst)",
+      "shortDescriptionHint": "Ein lína, að hámarki 200 stafir. Birtist á spjaldi viðburðarins á forsíðunni.",
+      "descriptionIs": "Nánari lýsing",
+      "descriptionEn": "Nánari lýsing á ensku (valfrjálst)",
       "hostHint": "Hver heldur viðburðinn eða veitir hann",
       "date": "Dagur",
       "start": "Hefst",
       "end": "Lýkur",
       "capacity": "Hámarksfjöldi þátttakenda",
       "fee": "Þátttökugjald (kr.)",
-      "feeHint": "0 þýðir ókeypis",
-      "brautirHint": "Engin braut: fyrir alla. Merktu brautir svo hægt sé að sía eftir þeim, og hakaðu líka við „Aðeins fyrir nemendur brautar“ ef aðeins nemendur þeirra mega skrá sig.",
+      "feePlaceholder": "0 þýðir ókeypis",
+      "brautirHint": "Ef þú velur braut verður viðburðurinn aðeins fyrir nemendur á þeim brautum sem þú velur. Veldu enga ef hann er fyrir alla.",
       "noBrautir": "Engar brautir enn. Þær koma úr nemendalistanum.",
       "image": "Myndir (valfrjálst)",
       "imagesHint": "Allt að {max} myndir: JPG, PNG eða WebP, mest 2 MB hver. Sú fyrsta er sýnd á spjaldi viðburðarins. Án myndar er sjálfgefin mynd sýnd.",
@@ -493,7 +510,6 @@
       "time": "Sláðu inn tíma, t.d. 10:00",
       "endBeforeStart": "Viðburðinum verður að ljúka eftir að hann hefst",
       "braut": "Veldu brautir af listanum",
-      "restrictedWithoutBraut": "Veldu að minnsta kosti eina braut ef viðburðurinn er aðeins fyrir nemendur brautar",
       "imageTooLarge": "Myndin er of stór. Hámarkið er 2 MB.",
       "imageUpload": "Ekki tókst að taka við myndinni. Reyndu aftur.",
       "imageType": "Myndin verður að vera JPG, PNG eða WebP.",
@@ -514,6 +530,8 @@
     },
     "details": {
       "description": "Lýsing",
+      "messages": "Tilkynningar",
+      "messagesNone": "Engar tilkynningar enn.",
       "manager": "Viðburðastjóri",
       "managerLogin": "Skráðu þig inn til að sjá netfangið.",
       "group": "Hópur",
@@ -568,21 +586,37 @@
   "info": {
     "intro": "Sæludagar eru nokkrir dagar á skólaárinu þar sem mæting er valfrjáls. Þá heldur skólinn viðburði, og nemendur skrá sig á þá sem þeir vilja.",
     "datesHeading": "Dagsetningar",
-    "howHeading": "Svona virkar þetta",
-    "steps": {
-      "login": "Þú færð 6 stafa kóða í tölvupósti og skráir þig inn með kennitölunni þinni og kóðanum. Ef kóðinn týnist geturðu fengið nýjan á innskráningarsíðunni.",
-      "signup": "Á meðan skráning er opin skráir þú þig á allt að {max} viðburði, þó að hámarki {perDay} sama daginn. Viðburðirnir mega ekki skarast í tíma, og sumir eru aðeins fyrir nemendur ákveðinna brauta.",
-      "cancel": "Á meðan skráning er opin geturðu líka afskráð þig, og þá losnar plássið strax.",
-      "attend": "Þú mætir á viðburðinn og viðburðastjóri skráir mætinguna.",
-      "choose": "Þegar mætingin hefur verið skráð setur þú fjarvistastigin á áfanga á síðunni „Fjarvistastig“. Þú getur breytt því fram að frestinum hér að ofan."
-    },
-    "pointsHeading": "Fjarvistastig",
-    "points": "Hver mæting á viðburð gildir sem {points} stig í einum áfanga. Hægt er að fá að hámarki {perCourse} stig dregin frá í hverjum áfanga, í allt að {max} áföngum (samtals {total} stig).",
-    "pointsOffice": "Vefurinn heldur ekki utan um fjarvistastigin sjálf. Skrifstofa skólans færir frádráttinn inn í Innu eftir að fresturinn rennur út.",
-    "contactHeading": "Spurningar",
-    "contact": "Sendu spurningar um Sæludaga og vefinn á {email}.",
-    "privacyLink": "Svona fer vefurinn með persónuupplýsingar",
-    "toEvents": "Skoða viðburði"
+    "faqHeading": "Spurningar",
+    "faq": {
+      "login": {
+        "q": "Hvernig skrái ég mig inn á vefinn?",
+        "a": "Þú færð 6 stafa innskráningarkóða í tölvupóstinn þinn. Til að skrá þig inn notarðu kennitöluna þína og kóðann. Ef þú týnir kóðanum eða hann rennur út geturðu óskað eftir nýjum kóða á innskráningarsíðunni."
+      },
+      "signup": {
+        "q": "Hvernig skrái ég mig á viðburði?",
+        "a": "Á meðan skráning er opin geturðu skráð þig á allt að {max} viðburði. Þú getur þó aðeins skráð þig á {perDay} viðburði sama dag. Skráningar mega ekki skarast í tíma og sumir viðburðir eru eingöngu í boði fyrir nemendur á ákveðnum brautum."
+      },
+      "cancel": {
+        "q": "Get ég afskráð mig af viðburði?",
+        "a": "Já, þú getur afskráð þig af viðburði á meðan skráning er opin. Þegar þú afskráir þig losnar plássið strax og öðrum nemendum gefst kostur á að skrá sig."
+      },
+      "attendance": {
+        "q": "Hvernig er mæting skráð?",
+        "a": "Þegar þú mætir á viðburð skráir viðburðastjóri mætinguna þína. Eftir að mæting hefur verið skráð geturðu farið á síðuna „Fjarvistastig“ og valið þann áfanga sem þú vilt nýta mætinguna fyrir."
+      },
+      "points": {
+        "q": "Hversu mörg fjarvistastig get ég fengið dregin frá?",
+        "a": "Hver mæting á viðburð gefur þér {points} fjarvistastig til frádráttar í einum áfanga. Þú getur fengið að hámarki {perCourse} fjarvistastig dregin frá í hverjum áfanga og nýtt mætingar í allt að {max} áföngum. Það þýðir að þú getur nýtt samtals {total} fjarvistastig."
+      },
+      "change": {
+        "q": "Get ég breytt því hvaða áfanga ég nýti mætinguna í?",
+        "a": "Já, þú getur breytt vali þínu á síðunni „Fjarvistastig“ fram að þeim fresti sem gefinn er upp á vefnum. Þegar fresturinn rennur út lokast fyrir breytingar."
+      },
+      "inna": {
+        "q": "Eru fjarvistastigin færð sjálfkrafa inn í Innu?",
+        "a": "Nei, vefurinn heldur ekki utan um fjarvistastigin í Innu. Eftir að fresturinn rennur út sér skrifstofa skólans um að færa frádráttinn inn í Innu."
+      }
+    }
   },
   "privacy": {
     "lead": "Hér er útskýrt hvaða upplýsingar Sæludagavefurinn geymir um þig, til hvers þær eru notaðar og hvaða rétt þú átt.",
@@ -617,6 +651,7 @@
     "seesNoOthers": "Upplýsingarnar eru ekki afhentar öðrum.",
     "keptHeading": "Hve lengi eru þær geymdar",
     "kept": "Öllum upplýsingum um nemendur er eytt eftir Sæludaga, þegar skrifstofan hefur fengið skrána, og í síðasta lagi sjálfkrafa 30 dögum eftir að fresti til að velja áfanga lýkur. Öryggisafrit eru geymd í 7 daga og eyðast eftir það. Reikningar kennara eru geymdir á milli ára.",
+    "keptMessages": "Skilaboð sem þau sem sjá um viðburð senda þátttakendum af vefnum eru geymd og birt þeim sem eru skráðir á viðburðinn, þar til gögnum er eytt.",
     "cookiesHeading": "Vafrakökur",
     "cookies": "Vefurinn notar eina vafraköku. Hún heldur utan um innskráningu þína og val á tungumáli og útliti, og er fyrst sett þegar þú opnar innskráningarsíðuna eða „Fá nýjan kóða“, eða velur tungumál eða útlit. Vefurinn mælir ekki notkun, rekur ekki ferðir þínar og sækir ekkert efni frá öðrum.",
     "rightsHeading": "Réttur þinn",
@@ -638,7 +673,6 @@
     "save": "Vista",
     "saved": "Vistað.",
     "savedAll": "Mætingin var vistuð.",
-    "back": "Til baka í umsjón viðburðar",
     "errors": {
       "closed": "Ekki er hægt að breyta mætingu núna.",
       "notSignedUp": "Nemandinn er ekki lengur skráður á viðburðinn. Endurhlaðaðu síðuna.",
@@ -656,6 +690,7 @@
   "message": {
     "recipients": "Viðtakendur: {count} (allir sem eru skráðir á viðburðinn).",
     "help": "Pósturinn er sendur frá netfangi skólans, en svör berast beint til þín. Efst í honum kemur fram, á íslensku og ensku, frá hverjum hann er og um hvaða viðburð.",
+    "kept": "Pósturinn birtist líka undir „Tilkynningar“ á síðu viðburðarins, hjá þeim sem eru skráðir.",
     "subject": "Efni",
     "body": "Texti",
     "bodyHint": "Skrifaðu á því tungumáli sem þú vilt.",
@@ -716,6 +751,7 @@
       "signups": "Skráningum á viðburði, mætingu og vali á áfanga",
       "sessions": "Innskráningum nemenda",
       "emails": "Tölvupóstum sem bíða þess að vera sendir nemendum",
+      "messages": "Skilaboðum sem send hafa verið þátttakendum viðburða og birtast undir „Tilkynningar“",
       "audit": "Aðgerðaskránni"
     },
     "eventsHeading": "Viðburðir",

@@ -1,4 +1,4 @@
-// The chosen images in the event form and the "Nýr viðburður" dialog (BR-27, AGENT_START §11): a
+// The chosen images in the event form and the event dialogs (BR-27, AGENT_START §11): a
 // preview of each with its own remove button, images added a few at a time, and never more than
 // the maximum. Without this script the file field still takes several images, and the server
 // checks everything again. The previews are data: URLs, which the Content-Security-Policy allows.
@@ -112,10 +112,12 @@ for (const picker of document.querySelectorAll('[data-image-picker]')) {
     show();
   });
 
-  // The dialog empties its form after saving.
+  // A dialog empties its form after saving, and the edit dialog puts the saved values back when it
+  // is closed without saving. The count follows once the fields are reset: the 'reset' event comes
+  // before they change.
   input.form.addEventListener('reset', () => {
     rows.clear();
     clearProblem();
-    show();
+    setTimeout(show);
   });
 }

@@ -4,6 +4,11 @@
     "skipToContent": "Skip to content",
     "logoAlt": "School logo – home page"
   },
+  "footer": {
+    "linksLabel": "Footer links",
+    "contactHeading": "Contact",
+    "email": "Email:"
+  },
   "nav": {
     "main": "Main menu",
     "login": "Log in",
@@ -75,12 +80,18 @@
   },
   "admin": {
     "home": {
-      "outboxHeading": "Email",
       "queued": "Queued: {count}",
       "failed": "Failed: {count}",
-      "pagesHeading": "Admin pages",
-      "datesHeading": "Dates and deadlines",
-      "changeDates": "Change dates and deadlines"
+      "cards": {
+        "settings": "The Sæludagar days, the sign-up window and the course-choice deadline.",
+        "import": "Import the student list from a CSV file.",
+        "codes": "Send every student a new login code.",
+        "teachers": "Teachers, admins and students who manage events.",
+        "events": "Every event, who manages it and how many are signed up.",
+        "export": "A file for the office with attendance and chosen courses.",
+        "purge": "Delete all student data when Sæludagar are over.",
+        "audit": "Who changed sign-ups, attendance and course choices, and when."
+      }
     },
     "teachers": {
       "promoteHeading": "Promote a student to Event Manager",
@@ -233,6 +244,7 @@
   "format": {
     "dateTime": "{date}, {time}",
     "timeRange": "{start}–{end}",
+    "times": "{start}–{end}",
     "fee": "ISK {amount}",
     "free": "Free"
   },
@@ -280,6 +292,7 @@
   },
   "home": {
     "noDays": "The Sæludagar dates have not been set yet.",
+    "resultCount": "Events shown: {count}",
     "days": "Sæludagar: {days}",
     "allBrautir": "All brautir",
     "noEvents": "No events yet.",
@@ -350,7 +363,8 @@
     }
   },
   "events": {
-    "restricted": "Only for students of these brautir",
+    "onlyFor": "Only for: {brautir}",
+    "onlyForLabel": "Only for",
     "signups": "{count} / {capacity} signed up",
     "full": "Full",
     "when": "When",
@@ -360,8 +374,9 @@
     "fee": "Fee",
     "places": "Signed up",
     "draftNotice": "This event is a draft, and students cannot see it.",
-    "backToAll": "All events",
+    "back": "Back",
     "publish": "Publish",
+    "manage": "Manage",
     "mine": "Events you run",
     "none": "No events yet.",
     "title": "Event",
@@ -384,7 +399,6 @@
       "help": "This is how students will see the event.",
       "back": "Back to managing the event",
       "link": "Preview",
-      "cardHeading": "The card on the front page",
       "pageHeading": "The event page"
     },
     "delete": {
@@ -442,7 +456,7 @@
         "dayLimit": "The student is already signed up for {max} events on this day, which is the maximum for one day."
       },
       "links": {
-        "attendance": "Attendance list",
+        "attendance": "Mark attendance",
         "message": "Send an email",
         "print": "Print the list",
         "emails": "Emails"
@@ -459,16 +473,19 @@
       "noDays": "The admin has not set the Sæludagar days yet, so events cannot be created.",
       "titleIs": "Title (Icelandic)",
       "titleEn": "Title in English (optional)",
-      "descriptionIs": "Description (Icelandic)",
-      "descriptionEn": "Description in English (optional)",
+      "shortDescriptionIs": "Short description (Icelandic)",
+      "shortDescriptionEn": "Short description in English (optional)",
+      "shortDescriptionHint": "One line, at most 200 characters. Shown on the event's card on the front page.",
+      "descriptionIs": "Detailed description (Icelandic)",
+      "descriptionEn": "Detailed description in English (optional)",
       "hostHint": "Who runs or provides the event",
       "date": "Day",
       "start": "Starts",
       "end": "Ends",
       "capacity": "Maximum participants",
       "fee": "Fee (ISK)",
-      "feeHint": "0 means free",
-      "brautirHint": "No braut: for everyone. Tick brautir so students can filter by them, and also tick “Only for students of these brautir” if only their students may sign up.",
+      "feePlaceholder": "0 means free",
+      "brautirHint": "If you choose a braut, the event is only for students of the brautir you choose. Choose none if it is for everyone.",
       "noBrautir": "No brautir yet. They come from the student list.",
       "image": "Images (optional)",
       "imagesHint": "Up to {max} images: JPG, PNG or WebP, at most 2 MB each. The first is shown on the event's card. Without an image, a default image is shown.",
@@ -493,7 +510,6 @@
       "time": "Enter a time, such as 10:00",
       "endBeforeStart": "The event must end after it starts",
       "braut": "Choose brautir from the list",
-      "restrictedWithoutBraut": "Choose at least one braut if the event is only for students of these brautir",
       "imageTooLarge": "The image is too large. The limit is 2 MB.",
       "imageUpload": "The image could not be received. Try again.",
       "imageType": "The image must be JPG, PNG or WebP.",
@@ -514,6 +530,8 @@
     },
     "details": {
       "description": "Description",
+      "messages": "Announcements",
+      "messagesNone": "No announcements yet.",
       "manager": "Event Manager",
       "managerLogin": "Log in to see the email address.",
       "group": "Group",
@@ -568,21 +586,37 @@
   "info": {
     "intro": "Sæludagar are a few days in the school year when attendance is optional. The school runs events, and students sign up for the ones they want.",
     "datesHeading": "Dates",
-    "howHeading": "How it works",
-    "steps": {
-      "login": "You get a 6-digit code by email and log in with your kennitala and the code. If you lose the code, you can get a new one on the login page.",
-      "signup": "While sign-up is open, you sign up for up to {max} events, with at most {perDay} on one day. The events must not overlap in time, and some are only for students of certain brautir.",
-      "cancel": "While sign-up is open you can also cancel, and the place becomes free straight away.",
-      "attend": "You go to the event, and the Event Manager records your attendance.",
-      "choose": "Once your attendance is recorded, you give the absence points to a course on the \"Absence points\" page. You can change this until the deadline above."
-    },
-    "pointsHeading": "Absence points",
-    "points": "Each attendance at an event counts as {points} points in one course. At most {perCourse} points can be removed per course, in up to {max} courses ({total} points in total).",
-    "pointsOffice": "The site does not keep track of absence points itself. The school office enters the deductions into Inna after the deadline.",
-    "contactHeading": "Questions",
-    "contact": "Send questions about Sæludagar and the site to {email}.",
-    "privacyLink": "How the site handles personal data",
-    "toEvents": "See the events"
+    "faqHeading": "Questions",
+    "faq": {
+      "login": {
+        "q": "How do I log in to the site?",
+        "a": "You get a 6-digit login code in your email. To log in, you use your kennitala and the code. If you lose the code or it expires, you can ask for a new code on the login page."
+      },
+      "signup": {
+        "q": "How do I sign up for events?",
+        "a": "While sign-up is open, you can sign up for up to {max} events. You can only sign up for {perDay} events on the same day. Sign-ups must not overlap in time, and some events are only open to students of certain brautir."
+      },
+      "cancel": {
+        "q": "Can I cancel my sign-up for an event?",
+        "a": "Yes, you can cancel your sign-up for an event while sign-up is open. When you cancel, the place becomes free straight away and other students get a chance to sign up."
+      },
+      "attendance": {
+        "q": "How is attendance recorded?",
+        "a": "When you attend an event, the Event Manager records your attendance. Once your attendance is recorded, you can go to the \"Absence points\" page and choose the course you want to use the attendance for."
+      },
+      "points": {
+        "q": "How many absence points can I have removed?",
+        "a": "Each attendance at an event gives you {points} absence points to remove in one course. You can have at most {perCourse} absence points removed in each course and use attendances in up to {max} courses. That means you can use {total} absence points in total."
+      },
+      "change": {
+        "q": "Can I change which course I use the attendance for?",
+        "a": "Yes, you can change your choice on the \"Absence points\" page until the deadline shown on the site. When the deadline passes, changes are closed."
+      },
+      "inna": {
+        "q": "Are the absence points entered into Inna automatically?",
+        "a": "No, the site does not keep track of the absence points in Inna. After the deadline passes, the school office enters the deductions into Inna."
+      }
+    }
   },
   "privacy": {
     "lead": "This page explains what the Sæludagar site stores about you, what it is used for and what rights you have.",
@@ -617,6 +651,7 @@
     "seesNoOthers": "The data is not passed on to anyone else.",
     "keptHeading": "How long it is kept",
     "kept": "All data about students is deleted after Sæludagar, once the office has its file, and at the latest automatically 30 days after the deadline for choosing courses. Backups are kept for 7 days and are then deleted. Teacher accounts are kept from year to year.",
+    "keptMessages": "Messages that an event's managers send to its participants from the site are kept, and shown to those signed up for the event, until the data is deleted.",
     "cookiesHeading": "Cookies",
     "cookies": "The site uses one cookie. It keeps you logged in and remembers your choice of language and appearance, and it is first set when you open the login page or “Get a new code”, or choose a language or appearance. The site does not measure use, does not track you and loads nothing from anyone else.",
     "rightsHeading": "Your rights",
@@ -638,7 +673,6 @@
     "save": "Save",
     "saved": "Saved.",
     "savedAll": "Attendance saved.",
-    "back": "Back to the event",
     "errors": {
       "closed": "Attendance can't be changed now.",
       "notSignedUp": "The student is no longer signed up for the event. Reload the page.",
@@ -656,6 +690,7 @@
   "message": {
     "recipients": "Recipients: {count} (everyone signed up for the event).",
     "help": "The email is sent from the school's address, but replies come straight to you. At the top it says, in Icelandic and English, who it's from and which event it's about.",
+    "kept": "The message is also shown under “Announcements” on the event page, to those who are signed up.",
     "subject": "Subject",
     "body": "Message",
     "bodyHint": "Write in whichever language you like.",
@@ -716,6 +751,7 @@
       "signups": "Sign-ups for events, attendance and course choices",
       "sessions": "Students' logins",
       "emails": "Emails waiting to be sent to students",
+      "messages": "Messages sent to events' participants, shown under “Announcements”",
       "audit": "The audit log"
     },
     "eventsHeading": "Events",

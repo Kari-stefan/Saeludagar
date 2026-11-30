@@ -19,6 +19,13 @@ export function overlaps(a, b) {
   return a.event_date === b.event_date && a.start_time < b.end_time && b.start_time < a.end_time;
 }
 
+// BR-24: an event with no braut is for everyone; one with brautir only for students whose braut is
+// one of them, so a student with no braut is not. The pages use it to leave out "Skrá"; signUp
+// checks it again on the server.
+export function isForBraut(brautir, braut) {
+  return brautir.length === 0 || (typeof braut === 'string' && brautir.includes(braut));
+}
+
 // BR-32, BR-34, BR-35: every check and the insert run in one BEGIN IMMEDIATE transaction, so
 // simultaneous sign-ups can never push an event past its maximum. Returns { ok } or { error }
 // (an i18n key), with `params` or the clashing `event` for the message.
@@ -33,12 +40,11 @@ export function signUp(db, studentId, eventId, now = new Date()) {
     const taken = db.prepare('SELECT COUNT(*) FROM registrations WHERE event_id = ?').pluck().get(eventId);
     if (taken >= event.capacity) return { error: 'signups.errors.full' };
 
-    // BR-24: with the flag set, only students of the event's brautir.
-    if (event.braut_restricted) {
-      const brautir = db.prepare('SELECT braut FROM event_brautir WHERE event_id = ? ORDER BY braut').pluck().all(eventId);
-      const braut = db.prepare('SELECT braut FROM users WHERE id = ?').pluck().get(studentId);
-      if (!brautir.includes(braut)) return { error: 'signups.errors.braut', params: { brautir: brautir.join(', ') } };
-    }
+    // BR-24: an event with brautir is only for students of those brautir. They are named in
+    // Icelandic order, as the event page lists them.
+    const brautir = db.prepare('SELECT braut FROM event_brautir WHERE event_id = ?').pluck().all(eventId).sort(collator.compare);
+    const braut = db.prepare('SELECT braut FROM users WHERE id = ?').pluck().get(studentId);
+    if (!isForBraut(brautir, braut)) return { error: 'signups.errors.braut', params: { brautir: brautir.join(', ') } };
 
     const blocked = registrationLimits(db, studentId, event, 'signups.errors');
     if (blocked) return blocked;

@@ -11,16 +11,10 @@
     <% } -%>
   </div>
 </div>
-<%# The event's page comes first, so its title is the main heading here as it is for students; then its card. The two labels are not headings, which keeps the headings in order. -%>
-<section class="preview-part" id="event-details" aria-labelledby="preview-page-label">
+<%# The event's page as students see it, so its title is the main heading here as it is for them. The label is not a heading, which keeps the headings in order. -%>
+<section class="preview-part" aria-labelledby="preview-page-label">
   <p class="eyebrow" id="preview-page-label"><%= t('events.preview.pageHeading') %></p>
   <%- include('../partials/event-details', { event, manager, group, signupBox: { window, signup: null, viewer: null, preview: true } }) %>
-</section>
-<section class="preview-part" aria-labelledby="preview-card-label">
-  <p class="eyebrow" id="preview-card-label"><%= t('events.preview.cardHeading') %></p>
-  <div class="preview-card">
-    <%- include('../partials/event-card', { event, level: 2, preview: true }) %>
-  </div>
 </section>
 <script src="/js/gallery.js" defer></script>
 <%- include('../partials/footer') %>

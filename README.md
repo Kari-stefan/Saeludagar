@@ -10,9 +10,9 @@ The site is bilingual (Icelandic and English) and will run at saeludagar.is.
 
 ## Status
 
-Milestones 1 to 9 are built, which is every milestone in the build plan. Milestones 1 to 6 gave the project scaffold and data model; login, accounts and email; the admin settings, student CSV import and sending codes to every student; events (drafts, preview, publishing, images, co-teachers, and the public front page with the braut filter); student sign-up and cancelling within the sign-up window; and the teacher tools (participants, copying emails, messages, the attendance checklist and the printable list). Milestone M5b, added from the project owner's design brief, gave the site the school's logo and red-and-white colours, light and dark mode, a phone menu, search and sorting on the front page, and an Upplýsingar page. Milestone M6b, from the owner's improvements brief, made the front page the one place to work: sign-up on the event cards, every filter and order, a "2/4" counter and a limit of 2 sign-ups a day, and the "Nýr viðburður" dialog. Milestone M6c, from the owner's wireframes brief, rebuilt the event page (up to 5 images with arrows, who runs the event, and "Hópur" for those who manage it) and added the "Fjarvistastig" page, where students give the 4 points of each attendance to one of their courses. Milestone 7 added the office export, a CSV file for the school office with one row per attendance, and the audit log page. Milestone 8 added the purge of all student data (by an admin, or by the site itself 30 days after the course-choice deadline), the nightly backup with 7-day rotation, the 1,000-student load test, an accessibility and browser pass, and the [deployment guide](#deployment) below. Milestone 9 fixed the findings of an external audit of 23 November 2026: a privacy notice page with the school's contact addresses, event images stored without their metadata (such as the GPS position of a phone photo), no session for a guest who only opens a page, login codes that no message or bulk send can delay, an email to a student who is added to an event by hand, a column in the office export that shows whether a teacher or a student marked the attendance, moving an event to another event manager, and a number of smaller fixes. It also added a check that runs the tests and the package audit on every pull request. Until the school's mail server details arrive, emails are printed in the terminal unless SMTP is set up.
+Milestones 1 to 10 are built. Milestone 11, the school's inbox, is not started: it waits for the school to give the site access to a mailbox (open question 26 in AGENT_START.md). Milestones 1 to 6 gave the project scaffold and data model; login, accounts and email; the admin settings, student CSV import and sending codes to every student; events (drafts, preview, publishing, images, co-teachers, and the public front page with the braut filter); student sign-up and cancelling within the sign-up window; and the teacher tools (participants, copying emails, messages, the attendance checklist and the printable list). Milestone M5b, added from the project owner's design brief, gave the site the school's logo and red-and-white colours, light and dark mode, a phone menu, search and sorting on the front page, and an Upplýsingar page. Milestone M6b, from the owner's improvements brief, made the front page the one place to work: sign-up on the event cards, every filter and order, a "2/4" counter and a limit of 2 sign-ups a day, and the "Nýr viðburður" dialog. Milestone M6c, from the owner's wireframes brief, rebuilt the event page (up to 5 images with arrows, who runs the event, and "Hópur" for those who manage it) and added the "Fjarvistastig" page, where students give the 4 points of each attendance to one of their courses. Milestone 7 added the office export, a CSV file for the school office with one row per attendance, and the audit log page. Milestone 8 added the purge of all student data (by an admin, or by the site itself 30 days after the course-choice deadline), the nightly backup with 7-day rotation, the 1,000-student load test, an accessibility and browser pass, and the [deployment guide](#deployment) below. Milestone 9 fixed the findings of an external audit of 23 November 2026: a privacy notice page with the school's contact addresses, event images stored without their metadata (such as the GPS position of a phone photo), no session for a guest who only opens a page, login codes that no message or bulk send can delay, an email to a student who is added to an event by hand, a column in the office export that shows whether a teacher or a student marked the attendance, moving an event to another event manager, and a number of smaller fixes. It also added a check that runs the tests and the package audit on every pull request. Milestone 10, from the redesign brief of 30 November 2026, rebuilt the look of the site and added to it: the header with a larger logo; a footer like the school's own, with the contact address; event cards with a short description ("Stutt lýsing") and the date, time and place on separate lines; a search that follows what is typed; the Sæludagar days written as ranges; an event page with the facts inside "Lýsing", "Tilkynningar" (the messages sent to the event's participants) and image arrows that go round; "Upplýsingar" with the dates and seven questions and answers; "Stjórnendasvæði" as a grid of cards; and an event management page where "Breyta" opens the event in a dialog. An event with brautir is now only for students of those brautir. Until the school's mail server details arrive, emails are printed in the terminal unless SMTP is set up.
 
-What is left before launch is not new code: the checks in Firefox and Safari listed under [Accessibility and browser checks](#accessibility-and-browser-checks), the project owner's approval, the data protection officer's review of the privacy notice, the school's two contact addresses (`CONTACT_EMAIL` and `PRIVACY_EMAIL`), a copy of the backups and of the keys outside the server, the answers to the open questions in section 15 of AGENT_START.md (the mail server, the server and the domain among them), and the deployment itself. Target: finished and approved by 1 February 2027, for Sæludagar in March 2027.
+Apart from milestone 11, what is left before launch is not new code: the checks in Firefox and Safari listed under [Accessibility and browser checks](#accessibility-and-browser-checks), the project owner's approval, the data protection officer's review of the privacy notice, the school's two contact addresses (`CONTACT_EMAIL` and `PRIVACY_EMAIL`), a copy of the backups and of the keys outside the server, the answers to the open questions in section 15 of AGENT_START.md (the mail server, the server and the domain among them), and the deployment itself. Target: finished and approved by 1 February 2027, for Sæludagar in March 2027.
 
 ## Documentation
 
@@ -27,6 +27,7 @@ What is left before launch is not new code: the checks in Firefox and Safari lis
 | [docs/design-requirements.md](docs/design-requirements.md) | The project owner's design brief, built in milestone M5b (reference only) |
 | [docs/improvements-requirements.md](docs/improvements-requirements.md) | The project owner's improvements brief, built in milestone M6b (reference only) |
 | [docs/wireframes-requirements.md](docs/wireframes-requirements.md) | The project owner's brief for the event page and Fjarvistastig, built in milestone M6c (reference only) |
+| [docs/redesign-requirements.md](docs/redesign-requirements.md) | The redesign and feature brief of 30 November 2026, built in milestone M10; its section 8, the inbox, is milestone M11 (reference only) |
 | [CLAUDE.md](CLAUDE.md) | The rules for working in this repository, loaded automatically by Claude Code: the hard rules, the commands and the definition of done |
 
 Where the original notes and AGENT_START.md disagree, AGENT_START.md wins. Unresolved items, such as SMTP access and the server details, are listed in section 15 of AGENT_START.md.
@@ -57,7 +58,7 @@ Follow **[docs/run.md](docs/run.md)**. It covers what you need, the first-time s
 
 ## Accessibility and browser checks
 
-AGENT_START.md section 13 (milestone 8) asks for a keyboard-only walkthrough of the student, teacher and admin flows, and for checks in Chrome, Firefox and Safari. Only the Chromium part is done. **Firefox and Safari have not been checked yet.** The checklist at the end of this section is for a person to run.
+AGENT_START.md section 13 (milestone 8) asks for a keyboard-only walkthrough of the student, teacher and admin flows, and for checks in Chrome, Firefox and Safari. Only the Chromium part is done (the milestone 10 check is below). **Firefox and Safari have not been checked yet.** The checklist at the end of this section is for a person to run.
 
 ### What was done
 
@@ -74,6 +75,21 @@ On 20 November 2026, in Chromium 157.0.8103.78 (through Playwright), driven by s
 - Tap targets of at least 44 px on the attendance list.
 - The core flows with JavaScript turned off.
 - No console errors and no Content-Security-Policy violations.
+
+### Milestone 10 check
+
+On 30 November 2026, in Chromium (through Playwright), driven by scripts against a throwaway site and database. Firefox and Safari were not part of it.
+
+- Every page at 390, 768 and 1280 px, in light and dark mode: no console errors and no sideways scrolling.
+- The front page's live search.
+- "Skrá" and "Afskrá" on a card, without reloading the page.
+- The event dialog: zooming in and out, and with reduced motion on.
+- "Breyta" in the dialog on the management page.
+- The image arrows going round (also from the last image to the first and back) by mouse, keyboard and touch.
+- The accordion on "Upplýsingar", by mouse and by keyboard.
+- Keyboard focus on the front page, the event page, the management page and "Upplýsingar".
+- The same pages with JavaScript turned off.
+- The header at 768, 1024 and 1280 px with a long name ("Aðalheiður Sigurbjörg Guðmundsdóttir"): the whole name is shown on its own line above the buttons, and nothing overlaps.
 
 ### Keyboard-only walkthroughs
 
@@ -118,9 +134,11 @@ Run it in Firefox and in Safari, on a desktop and in each browser's responsive o
 - [ ] Focus stays inside the open mobile menu, and Escape returns it to the menu button.
 - [ ] The "Nýr viðburður" dialog (`<dialog>`) opens, keeps focus inside and closes with Escape.
 - [ ] The date and time fields can be used with the keyboard and show where focus is.
-- [ ] The image gallery's arrows, and its sideways scrolling.
+- [ ] The image gallery's arrows, which go round the way they point (also from the last image to the first and back), and its sideways scrolling.
 - [ ] The file field with several images, with a preview of each and a working remove button.
 - [ ] Copying the participants' emails to the clipboard.
+- [ ] Milestone 10: the image arrows in Safari. The script falls back to a pause in scrolling when the browser has no `scrollend` event, so check that an arrow press and a swipe both end on a whole image.
+- [ ] Milestone 10: the event dialog zooms in and out, and the live search, the accordion on "Upplýsingar" and the footer look and work as in Chromium.
 - [ ] The attendance checklist on a phone: ticking and the tap targets.
 - [ ] Printing the participant list (print preview).
 - [ ] Light and dark mode, including the placeholder text in the search field.
@@ -230,7 +248,7 @@ Leave `DATABASE_PATH`, `UPLOAD_DIR` and `BACKUP_DIR` as they are in `.env.exampl
 What the important ones mean:
 
 - **`TRUST_PROXY=1`** goes with nginx. The session cookie is marked Secure in production, so the site must know that a request came in over HTTPS even though nginx passes it on over plain HTTP. nginx tells it with the `X-Forwarded-Proto` header, and `TRUST_PROXY=1` makes the site believe that header. Never set it without a proxy that sets the header.
-- **`CONTACT_EMAIL` and `PRIVACY_EMAIL`** are shown on the privacy page and on "Upplýsingar". The site refuses to start in production without both.
+- **`CONTACT_EMAIL` and `PRIVACY_EMAIL`** are both shown on the privacy page, and `CONTACT_EMAIL` also in the footer of every page. The site refuses to start in production without both.
 - **`HOST`** is not in the list above on purpose. Left empty, the site listens only on `127.0.0.1` in production, which is what nginx needs. Do not set it unless you know why.
 - **The SMTP values** come from the school's kerfisstjóri (open question 4). `SMTP_MAX_PER_MINUTE` must not be above the school's mail limit.
 - **Without SMTP, nobody gets a login code.** In production the site never prints emails in the terminal. With `SMTP_HOST` empty, emails stay queued and are not sent. Set the SMTP values before you send codes to students.
@@ -503,6 +521,16 @@ The run of 24 November 2026, after milestone 9 (a 4-core cloud machine, Node.js 
 | Sign-up | 6,000 | 3 ms | 14 ms | 69 ms |
 
 A harder run the same day, with every student starting within one second (`--window 1`), also passed, with no 5xx answer and no limit broken. The requests then queue: the front page took about 2 s (p50) and 4 s (p95), and a sign-up 1 s (p50) and 2.9 s (p95). The code from before milestone 9 gave the same times on the same machine that day, so the milestone did not slow sign-up; the run of 20 November, on another cloud machine, was faster (1.3 s and 2.6 s for the front page). The school's server will give other numbers.
+
+The run of 30 November 2026, after milestone 10 (a 4-core cloud machine, Node.js 24.20.0), also passed, with no 5xx answer, no event over its maximum and no student over a limit.
+
+| Request | Count | p50 | p95 | Slowest |
+|---|---|---|---|---|
+| Login | 1,000 | 187 ms | 331 ms | 514 ms |
+| Front page | 1,000 | 13 ms | 56 ms | 144 ms |
+| Sign-up | 6,000 | 6 ms | 34 ms | 146 ms |
+
+The numbers vary from run to run on a shared cloud machine; the table shows the first of three runs of the milestone 10 code that day. The three gave 13, 16 and 9 ms (p50) and 56, 67 and 23 ms (p95) for the front page, and 6, 8 and 4 ms (p50) and 34, 43 and 14 ms (p95) for a sign-up. Two runs of the milestone 9 code on the same machine gave 10 and 10 ms (p50) and 36 and 55 ms (p95) for the front page, and 4 and 4 ms (p50) and 21 and 29 ms (p95) for a sign-up. The ranges overlap, so these runs show no clear slowdown from milestone 10, but they are too few to rule out a small one.
 
 ## Data protection
 

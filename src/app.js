@@ -13,6 +13,7 @@ import { createAccounts } from './services/accounts.js';
 import { excerpt } from './services/events.js';
 import { IMAGE_NAME } from './services/images.js';
 import { kennitalaCrypto } from './services/crypto.js';
+import { isForBraut } from './services/signups.js';
 import { publicRouter } from './routes/public.js';
 import { authRouter } from './routes/auth.js';
 import { studentRouter } from './routes/student.js';
@@ -40,6 +41,7 @@ export function createApp({ config, db, sessionStore = new SqliteSessionStore(db
   app.locals.contactEmail = config.contactEmail;
   app.locals.privacyEmail = config.privacyEmail;
   app.locals.excerpt = excerpt;
+  app.locals.isForBraut = isForBraut;
 
   app.use(helmet({
     contentSecurityPolicy: {

@@ -130,24 +130,26 @@ Each rule has an ID that tests and section 16 refer to. In these rules, "teacher
 - **BR-20** An event has these fields:
   - title: Icelandic required, English optional
   - host/provider (Mótshaldari/Veitandi)
-  - zero or more brautir, plus the flag "Aðeins fyrir nemendur brautar" (only for students of these brautir)
-  - description: Icelandic required, English optional
+  - zero or more brautir; choosing any makes the event only for students of those brautir (BR-24)
+  - short description ("Stutt lýsing"): Icelandic required, English optional, one line of at most 200 characters; it is the text on the event's card (added 30 November 2026, RED)
+  - description ("Nánari lýsing" in the form): Icelandic required, English optional; it is the full text on the event page
   - maximum participants
   - participation fee (Þátttökugjald)
   - up to 5 optional images (BR-27)
   - date, start time, end time and location
   
-  The owner can add co-teachers.
+  The owner can add co-teachers. An event saved before schema version 5 has no short description until one of its managers adds one; its card shows the start of the description until then, and the form asks for a short description the next time the event is saved.
 - **BR-21** An event's date must be one of the Sæludagar days set by the admin, and its end time must be after its start time.
 - **BR-22** A new event starts as a draft. Only the owner, co-teachers and admins can see drafts. A teacher can preview the event exactly as students will see it, then publish it.
 - **BR-23** Guests and students see only published events, and guests can view them without logging in. An event page shows how many have signed up, the maximum, and "Uppselt" when full. Students never see other participants' names, except a student who manages the event (BR-67; open question 21): "Hópur" on the event page lists them only for the event's owner, its co-teachers and admins (BR-68).
-- **BR-24** Brautir work like this on an event:
+- **BR-24** Brautir work like this on an event (changed 30 November 2026, RED: until then a separate flag, "Aðeins fyrir nemendur brautar", decided whether the brautir restricted the event or were only filter tags):
   - No braut: the event is for everyone.
-  - Brautir without the flag: the event is open to all, and the brautir are only filter tags.
-  - Brautir with the flag: only students whose braut is one of the event's brautir can sign themselves up.
+  - One or more brautir: only students whose braut is one of the event's brautir can sign themselves up. A student with no braut cannot.
+  - Everyone still sees such an event, in the lists and on its own page, marked "Aðeins fyrir: {brautir}" (decided 30 November 2026). A logged-in student it is not for gets no "Skrá" control, on the card or on the event page, only the reason. The server refuses the sign-up whatever the page showed (BR-32, BR-34). A guest's "Skrá" still goes to log in, because a guest's braut is not known.
+  - A teacher adding a student by hand may still override the rule (BR-37), and that student sees and can cancel the sign-up like any other.
 - **BR-25** Guests and students can filter the event list by braut.
 - **BR-26** The participation fee is a whole number of ISK and is shown on the event. A fee of 0 is shown as "Ókeypis" / "Free". No payment happens on the site.
-- **BR-27** Images are optional: up to 5 per event (decided 13 November 2026), each a JPG, PNG or WebP file of at most 2 MB. The first is the one on the event's card. The event page shows them one at a time, with arrows to step through them when there is more than one. An event without an image shows a default image.
+- **BR-27** Images are optional: up to 5 per event (decided 13 November 2026), each a JPG, PNG or WebP file of at most 2 MB. The first is the one on the event's card. The event page shows them one at a time, with arrows to step through them when there is more than one. The arrows go round, and the images always move the way the arrow points: after the last image the first comes in from the right, and before the first the last comes in from the left (changed 30 November 2026, RED: until then the strip ran back across every image). An event without an image shows a default image.
 - **BR-28** A published event can still be edited after students have signed up, with these limits:
   - The maximum cannot be set below the number already signed up.
   - If the date, start time, end time or location changes, every student signed up gets an automatic email.
@@ -155,7 +157,7 @@ Each rule has an ID that tests and section 16 refer to. In these rules, "teacher
 - **BR-29** Only the owner or an admin can delete an event. Deletion is blocked once attendance has been marked for any participant. Otherwise, every student signed up gets an email, and their sign-ups are deleted, so they no longer count toward that student's 4. Deleting an event that someone else has just deleted counts as done, not as an error (changed 24 November 2026, audit A-13).
 - **BR-30** Special and trip events (sér-atburður / ferðaatburður) follow exactly the same rules as other events.
 - **BR-71** Event images are stored without their metadata. Before an image is saved, everything not needed to show it is removed: EXIF (GPS position, time, device, embedded thumbnail), XMP, IPTC and comments, in JPG, PNG and WebP files, the reserved JPEG segments, and any bytes after the end of the image. Only the orientation is kept, so that a phone photo still shows the right way up, and the colour profile and, in PNG, the colour signal (`cICP`). The image is not re-encoded. A file that cannot be read as an image of its type is refused with a message, and nothing is saved. No package is added for this (decided 24 November 2026, audit A-02).
-- **BR-72** An admin can move an event to another active event manager ("Færa umsjón"), on the event's edit page, which "Allir viðburðir" leads to. The new owner gets everything the owner had; if they were a co-teacher of the event, that link is removed. The former owner keeps no access to it unless they are added as a co-teacher. Sign-ups, attendance and the event itself do not change, and nobody is emailed. Only admins can do this; an owner cannot give their own event away (decided 24 November 2026, audit A-09).
+- **BR-72** An admin can move an event to another active event manager ("Færa umsjón"), on the event's management page, which "Allir viðburðir" leads to (it was on the edit page until 30 November 2026, RED). The new owner gets everything the owner had; if they were a co-teacher of the event, that link is removed. The former owner keeps no access to it unless they are added as a co-teacher. Sign-ups, attendance and the event itself do not change, and nobody is emailed. Only admins can do this; an owner cannot give their own event away (decided 24 November 2026, audit A-09).
 
 ### Sign-up
 - **BR-31** The admin sets one sign-up opening time and one closing time, and they apply to all events. Students can sign up and cancel only between those times.
@@ -192,10 +194,11 @@ Each rule has an ID that tests and section 16 refer to. In these rules, "teacher
 ### Teacher communication and lists
 - **BR-50** A teacher can contact everyone signed up for an event in two ways:
   - Copy all the email addresses, to paste into BCC in their own mail program.
-  - Send a message from the site. It comes from the school's noreply address, with the teacher's email as Reply-To.
+  - Send a message from the site. It comes from the school's noreply address, with the teacher's email as Reply-To. Each message is also kept and shown on the event page under "Tilkynningar" (BR-73).
 
   At most one message per event every 5 minutes, whoever of the event's managers sends it. A second one inside that time is refused and the form, with what was typed, says how many minutes remain (changed 24 November 2026, audit A-05).
 - **BR-51** The printable participant list shows each participant's name and braut, plus an empty attendance box.
+- **BR-73** "Tilkynningar": every message sent to an event's participants from the site (BR-50) is kept and shown on the event page, directly below the description, newest first, with its subject, its text and when it was sent. The section is shown to the students signed up for the event, to its owner and co-teachers, and to admins. Guests, students who are not signed up and teachers who do not manage the event do not get the section at all. A student who signs up later sees the earlier messages, and one who cancels no longer sees any. The sender is not named, so a student who manages the event is not named either (BR-68). When no message has been sent, the section says so. A message is kept from the moment it is queued, whether or not every email then goes out. The messages go with the event when it is deleted, and the purge deletes them all (BR-55). (Decided 30 November 2026, RED. The brief asked to restore the section; it had not existed, and the project owner chose to build it from "Senda póst".)
 
 ### Email
 - **BR-52** Every email the system sends contains the Icelandic text first, with the English text below it in the same message.
@@ -204,7 +207,7 @@ Each rule has an ID that tests and section 16 refer to. In these rules, "teacher
 ### Admin settings and data lifecycle
 - **BR-54** The admin sets the Sæludagar days, the sign-up opening and closing times, and the course-choice deadline.
 - **BR-55** An admin can purge the data after the export. The site does not refuse a purge earlier than that (decided 20 November 2026; open question 24): the admin types a confirmation word, and while the course-choice deadline has not passed the page warns that the export is not final (BR-49). If nobody has purged 30 days after the course-choice deadline, the system purges automatically.
-  - A purge deletes all student data: students, course lists, codes, sign-ups, attendance, course choices, student sessions, queued emails to students, and the audit log.
+  - A purge deletes all student data: students, course lists, codes, sign-ups, attendance, course choices, student sessions, queued emails to students, the messages sent to events' participants (BR-73), and the audit log.
   - It sets every event back to draft.
   - Teacher accounts and events are kept. An event owned by a student who is an event manager (BR-67) is kept too: it moves to the admin who runs the purge (decided 17 November 2026), and the student's co-teacher links are removed with the student. The automatic purge, which no admin runs, gives such an event to the active admin whose account is oldest, or to the oldest admin account when none is active. With no admin account at all it cannot keep such an event, so it changes nothing, logs why, and tries again at the next check.
   - The settings page refuses a course-choice deadline that would make the automatic purge run at once: one that passed 30 days ago or more with no purge since. A mistyped date therefore cannot delete the student data; an admin who wants the data gone uses the purge page (decided 20 November 2026).
@@ -212,7 +215,7 @@ Each rule has an ID that tests and section 16 refer to. In these rules, "teacher
 
 ### Privacy and language
 - **BR-57** The only cookie the site sets is the session cookie. There is no analytics or tracking. A visitor who is not logged in gets no cookie from opening a page, other than the login page and "Fá nýjan kóða" (BR-70).
-- **BR-58** The site has a privacy notice page ("Persónuvernd", `/privacy`), linked from the footer of every page and from "Upplýsingar". It says who is responsible for the data (the school), what is stored about students and teachers and where it comes from, what it is used for, who sees it, how long it is kept (BR-55, and 7 days more in backups), that the only cookie is the session cookie (BR-57), the person's rights and that they can complain to Persónuvernd, and whom to contact: the school's contact for Sæludagar (`CONTACT_EMAIL`) and its data protection officer (`PRIVACY_EMAIL`). Both addresses are settings; in production the site refuses to start without them, so no placeholder can go live. "Spurningar" on "Upplýsingar" shows the contact address. The text is a draft until the school's data protection officer has reviewed it (open question 11). (Changed on 24 November 2026, audit A-01: until then the rule was that there is no privacy page.)
+- **BR-58** The site has a privacy notice page ("Persónuvernd", `/privacy`), linked from the footer of every page. It says who is responsible for the data (the school), what is stored about students and teachers and where it comes from, what it is used for, who sees it, how long it is kept (BR-55, and 7 days more in backups), that the only cookie is the session cookie (BR-57), the person's rights and that they can complain to Persónuvernd, and whom to contact: the school's contact for Sæludagar (`CONTACT_EMAIL`) and its data protection officer (`PRIVACY_EMAIL`). Both addresses are settings; in production the site refuses to start without them, so no placeholder can go live. The footer of every page shows the contact address under "Hafðu samband" (changed 30 November 2026, RED: until then "Spurningar" on "Upplýsingar" showed it and linked to the notice). The notice also says that messages sent to an event's participants are kept until the purge (BR-73). The text is a draft until the school's data protection officer has reviewed it (open question 11). (Changed on 24 November 2026, audit A-01: until then the rule was that there is no privacy page.)
 - **BR-59** The whole UI is available in Icelandic and English. Icelandic is the default. An ÍS/EN toggle in the header switches the language, and the choice is remembered for the session.
 - **BR-60** In English, an event shows its English title and description if they exist, and the Icelandic text otherwise.
 - **BR-61** The Icelandic UI says "viðburður", never "atburður".
@@ -220,10 +223,10 @@ Each rule has an ID that tests and section 16 refer to. In these rules, "teacher
 
 ### Appearance and the front page
 - **BR-62** Every page has a light and a dark mode. By default the site is in light mode, whatever the device's setting (changed from following the device on 20 October 2026). A switch in the header (and in the mobile menu) chooses light or dark, and the choice is remembered for the session, like the language (BR-59).
-- **BR-63** On the front page, guests and students can search the events by name, narrow them with "Sía" and order them with "Raða". "Sía" filters by fee (free only, or a lowest and a highest fee), braut (BR-25), date range (from the first to the last Sæludagar day; a date outside that span in the address, or one that does not exist, is ignored; with no Sæludagar days set, every date in the address is ignored (changed 24 November 2026, audit A-13)), start-time range, and before or after noon; an event counts as before noon when it starts before 12:00. "Raða" orders by date, start time, fee or name, each both ways, or with the before-noon or the after-noon events first; ties keep date and time order. Search, filters and order work together: applying one keeps the others. Each active choice is shown and can be cleared on its own, or all of them at once. When nothing matches, the page says so.
+- **BR-63** On the front page, guests and students can search the events by name, narrow them with "Sía" and order them with "Raða". "Sía" filters by fee (free only, or a lowest and a highest fee), braut (BR-25), date range (from the first to the last Sæludagar day; a date outside that span in the address, or one that does not exist, is ignored; with no Sæludagar days set, every date in the address is ignored (changed 24 November 2026, audit A-13)), start-time range, and before or after noon; an event counts as before noon when it starts before 12:00. "Raða" orders by date, start time, fee or name, each both ways, or with the before-noon or the after-noon events first; ties keep date and time order. Search, filters and order work together: applying one keeps the others. Each active choice is shown and can be cleared on its own, or all of them at once. When nothing matches, the page says so. Where JavaScript runs, the list follows the search field while the person types, without "Leita" being pressed; "Leita" stays and does the same (changed 30 November 2026, RED).
 - **BR-64** A logged-in student's front page has two sections: "Þínir viðburðir" (the events they are signed up for, with a counter such as "2/4", sorted by date and time by default) above "Aðrir viðburðir" (every other published event). "Þínir viðburðir" is the one place for a student's own events; it replaced the separate "Mínir viðburðir" page on 2 November 2026. Each section has its own search and order, and changing one section's keeps the other's. Signing up or cancelling moves the event between the sections.
 - **BR-65** A student can have at most 2 sign-ups on any one day. Like the 4 sign-ups, this is checked inside the sign-up's transaction, so simultaneous sign-ups cannot get past it, and a teacher adding by hand cannot override it (BR-37). The message says which limit was reached.
-- **BR-66** Event cards on the front page have sign-up controls, so a student need not open the event page: "Skrá" on an event they are not signed up for, while the window is open and the event is not full, and "Afskrá" on one they are, while the window is open and their attendance is not marked. They follow every sign-up rule (BR-32 to BR-36, BR-65), and a refusal says why (BR-34). A guest's "Skrá" goes to log in and comes back to the event. Teachers' cards have neither.
+- **BR-66** Event cards on the front page have sign-up controls, so a student need not open the event page: "Skrá" on an event they are not signed up for, while the window is open, the event is not full and the braut rule allows it (BR-24), and "Afskrá" on one they are, while the window is open and their attendance is not marked. They follow every sign-up rule (BR-32 to BR-36, BR-65), and a refusal says why (BR-34). A guest's "Skrá" goes to log in and comes back to the event. Teachers' cards have neither.
 - **BR-67** Teacher accounts start as event managers ("viðburðastjóri", the word the site uses for them). An admin can also make an active student an event manager, and take the role away from that student again; a teacher account always has it (decided 13 November 2026). Taking the role from a student also removes them as co-teacher of every event. Events they own stay theirs until an admin moves them (BR-72), and the page tells the admin how many there are (changed 24 November 2026, audit A-09). An event manager can create and manage events as a teacher does, except that nobody marks their own attendance (BR-38). The role is from #52, and open question 21 has the decisions.
 - **BR-68** The event page shows who runs the event and who is in it. "Viðburðastjóri" gives the owner's name and, to logged-in users only, their email. When the owner is a student (BR-67), only those who manage the event are told who it is: guests, other students and teachers who do not manage it see the "Mótshaldari/Veitandi" text there instead of the student's name and email (BR-23, §9). "Hópur" lists the students signed up, by name and email, for the event's owner, its co-teachers and admins. Everyone else sees only how many are signed up.
 - **BR-69** "Fjarvistastig" is the page where a student gives away the points they have earned. A counter shows the points left and the points earned, such as "4/12": 4 points for each marked attendance (BR-40). Each of the student's courses has a stepper: "+" gives the 4 points of one attendance to that course, and "−" takes them back. A course holds at most 4 points (BR-42), so "+" is unavailable on a course that has them, and on every course when no points are left. The server checks each step inside one transaction, so no request can give away more points than the student has earned. Which attendance a course's points come from is the site's choice: the earliest one that has no course yet. After the course-choice deadline the page is read-only (BR-44).
@@ -284,30 +287,36 @@ Each rule has an ID that tests and section 16 refer to. In these rules, "teacher
 **On every page:**
 - One shared header (milestone M5b):
   - **Wide screens (48rem and up):**
-    - The school logo on the left, linking to the front page.
+    - The school logo in the top-left corner, linking to the front page. It is 5.5rem high on wide screens and 3.25rem on narrow ones (enlarged on 30 November 2026, RED).
     - "Sæludagar" in the centre, with `SCHOOL_NAME` under it when set.
     - Under the title, the navigation: "Heimasíða" (`/`), "Upplýsingar" (`/info`), for students "Fjarvistastig" (`/points`) and, for admins, "Stjórnendasvæði". The current page is marked with `aria-current`.
-    - Top right: "Innskráning" for guests. For logged-in users, a status reading "Skráð inn: {name}" and "Útskráning".
-    - The ÍS/EN toggle and the light/dark switch (BR-62).
+    - In the top-right corner, in one row with even gaps: "Innskráning" for guests or "Útskráning" for logged-in users; then the ÍS/EN toggle; then the light/dark switch (BR-62). For a logged-in user the status "Skráð inn: {name}" stands right-aligned on a line of its own above that row, so that a long name is never cut off. "Innhólf" joins the row, between the login control and the language toggle, in M11.
+    - The header is as wide as the window, with the same padding at its left and right edges, so the logo and the controls sit near the corners (RED). The page content below keeps its own maximum width.
   - **Narrow screens:**
     - The logo and the title, and a menu button on the right.
     - The button opens a drawer from the side with the same links and actions.
     - The drawer closes with its close button, with Escape, by tapping outside it, and when a link is chosen.
     - The menu is a `<details>` element, so it opens and closes without JavaScript. The drawer and its icon animate on every open; `public/js/menu.js` adds Escape, tapping outside, the closing animation, and keeping focus inside the open drawer.
-- The page title (`<title>`) and the footer keep "Sæludagar – {SCHOOL_NAME}". The footer also links to "Persónuvernd" (`/privacy`, BR-58).
+- The page title (`<title>`) and the footer keep "Sæludagar – {SCHOOL_NAME}".
+- One shared footer, laid out like the footer of the school's own site, fb.is (rebuilt on 30 November 2026, RED):
+  - A rounded panel in the site's darker red (`#C81E26`, §11), set in from the edges of the page, with white text.
+  - On wide screens three blocks side by side: the school logo in white; a block headed by the school name, in capitals, with the site's links "Heimasíða", "Upplýsingar" and "Persónuvernd" (`/privacy`, BR-58); and "Hafðu samband" with the school's contact address (`CONTACT_EMAIL`, BR-58). The contact block is left out while that setting is empty.
+  - A small line at the bottom reads "Sæludagar – {SCHOOL_NAME}".
+  - On narrow screens the blocks stack, centred.
+  - It shows only what the site's settings hold: no street address, phone number, opening hours or social links are made up. It is not printed.
 - Every visible string comes from the i18n dictionaries.
 
 **Copy and paths:**
-- These Icelandic strings are fixed: "Kennitala eða kóði er rangur", "Uppselt", "Ókeypis", "Fá nýjan kóða", "Senda kóða", "Aðeins fyrir nemendur brautar", "Fjarvistastig", "Hópur". Draft the rest of the copy in both languages, short and plain; the team will review it.
+- These Icelandic strings are fixed: "Kennitala eða kóði er rangur", "Uppselt", "Ókeypis", "Fá nýjan kóða", "Senda kóða", "Fjarvistastig", "Hópur", and from the redesign brief (RED) "Stutt lýsing", "Nánari lýsing", "0 þýðir ókeypis", "Umsjón", "Til baka", "Tilkynningar", "Dagsetningar", "Skrá Mætingu" and the seven questions and answers on "Upplýsingar". Draft the rest of the copy in both languages, short and plain; the team will review it.
 - Paths are in English for code clarity and are not translated.
 
 ### Public
 | Path | Purpose | Key elements |
 |---|---|---|
-| `GET /` | Front page | The Sæludagar days. Above the events (right-aligned on wide screens), a plain GET form: a name search field, a "Leita" button, and a "Sía" menu with the filters (the braut filter has "Allar brautir" + each braut) and, beside it, a "Raða" menu with the orders (BR-63). Sorted by date, the events are grouped by day; otherwise they form one grid. Each choice other than the defaults shows under the controls with its own clear link, and "Hreinsa allt" clears them all. A message when nothing matches. For a logged-in student, the two sections of BR-64, each with its own search and order: "Þínir viðburðir" (at most 4 events) has the "n/4" counter and the sign-up window, is always one grid, has search and "Raða" only, and shows a marked attendance on the card; when it is empty it says so and links down to "Aðrir viðburðir"; "Aðrir viðburðir" works like the guest list, braut filter included. The search matches the Icelandic and the English title, whatever the page's language. Each event card shows the image, title, date and time, location, brautir, the "Aðeins fyrir nemendur brautar" badge when set, a short description, the fee, "n / max", an "Uppselt" badge when full, a "Nánar" button to the event page, and "Skrá" or "Afskrá" as BR-66 says. For anyone who can manage events: a "Viðburðir sem þú sérð um" section (the events they own or co-teach, drafts included, with status, "n / max", and links to preview and publish), and, once there are Sæludagar days for an event to be on (BR-21), a floating "Nýr viðburður" button at the bottom right of the content. The button opens the event form in a dialog over the page, with a dark backdrop, the fields in about 2/3 of its width and "Myndir fyrir viðburð" (attach up to 5, preview each, remove any) in the other 1/3, stacked on narrow screens. Without JavaScript the button goes to `/teacher/events/new`. |
-| `GET /events/:id` | Event page (published only, or preview rights). The cards' "Nánar" button opens it | The title, then the facts: when, where, host, brautir, fee, "n / max" and "Uppselt". Below them two columns, 60% and 40% of the width from 48rem and one column on narrower screens. Left: the images (BR-27), one at a time, with arrows and a "Mynd n af m" count when there is more than one, and a layered look that shows more lie behind; then the description. Right: the sign-up box, with "Skrá mig" or "Afskrá mig" depending on state (guests are sent to log in) and the refusal reason when a sign-up fails; then "Viðburðastjóri" and, directly below it, "Hópur" (BR-68). `:id` is the event's number written plainly, without a leading zero (`/events/16`); any other spelling gets the 404 page, here and under `/teacher/events/:id`. |
+| `GET /` | Front page | The Sæludagar days, with days in a row written as a range (§11). The sections of the page are set clearly apart, with 3rem between them. Above the events (right-aligned on wide screens), a plain GET form: a name search field, which the list follows while the person types (BR-63), a "Leita" button, and a "Sía" menu with the filters (the braut filter has "Allar brautir" + each braut) and, beside it, a "Raða" menu with the orders (BR-63). Sorted by date, the events are grouped by day; otherwise they form one grid. Each choice other than the defaults shows under the controls with its own clear link, and "Hreinsa allt" clears them all. A message when nothing matches. For a logged-in student, the two sections of BR-64, each with its own search and order: "Þínir viðburðir" (at most 4 events) has the "n/4" counter and the sign-up window, is always one grid, has search and "Raða" only, and shows a marked attendance on the card; when it is empty it says so and links down to "Aðrir viðburðir"; "Aðrir viðburðir" works like the guest list, braut filter included. The search matches the Icelandic and the English title, whatever the page's language. Each event card shows the image, the title, then the date, the time and the location, each on its own line (the time without "kl.", §11), "Aðeins fyrir: {brautir}" when the event has brautir (BR-24), the short description (BR-20; the start of the description while the event has none), the fee, "n / max", an "Uppselt" badge when full, a "Nánar" button to the event page, and "Skrá" or "Afskrá" as BR-66 says; a student the event is not for gets no "Skrá" (BR-24). For anyone who can manage events: a "Viðburðir sem þú sérð um" section (the events they own or co-teach, drafts included, with status, "n / max", "Forskoða", an "Umsjón" button that opens the event's management page exactly as the event's name does, and "Birta" for a draft), and, once there are Sæludagar days for an event to be on (BR-21), a floating "Nýr viðburður" button at the bottom right of the content. The button opens the event form in a dialog over the page, with a dark backdrop, the fields in about 3/5 of its width and "Myndir fyrir viðburð" (attach up to 5, preview each, remove any) in the other 2/5, stacked on narrow screens. The dialog is up to 72rem wide. It zooms into view when it opens and zooms back out when "Hætta við" or its close button closes it, in under a quarter of a second, and not at all for a person who has asked for reduced motion (RED). Without JavaScript the button goes to `/teacher/events/new`. |
+| `GET /events/:id` | Event page (published only, or preview rights). The cards' "Nánar" button opens it | A "Til baka" link in the top-left corner, to the front page, then the title. Below it two columns, 60% and 40% of the width from 48rem and one column on narrower screens. Left: the images (BR-27), one at a time, with arrows that go round and a "Mynd n af m" count when there is more than one, and a layered look that shows more lie behind; then "Lýsing", one box that holds the facts (when, where, host, "Aðeins fyrir" with the brautir when the event has any (BR-24), fee, "n / max" and "Uppselt") and, under them, the description; then "Tilkynningar", for those BR-73 names. Right: the sign-up box, with "Skrá mig" or "Afskrá mig" depending on state (guests are sent to log in) and the refusal reason when a sign-up fails; then "Viðburðastjóri" and, directly below it, "Hópur" (BR-68). `:id` is the event's number written plainly, without a leading zero (`/events/16`); any other spelling gets the 404 page, here and under `/teacher/events/:id`. |
 | `POST /events/:id` | Sign up or cancel (BR-31 to BR-36) | A logged-in student posts `action` as `signup` or `cancel`. Guests are sent to log in, other accounts get a 403, and any other `action` is a 400. Back to the event page, or the front page for a card, with the result. |
-| `GET /info` | "Upplýsingar" | What Sæludagar is and how the site works: logging in, signing up for at most 4 events and at most 2 on one day, attendance, and the course choice (§2 and the business rules). The current dates and deadlines from the settings. "Spurningar" shows the school's contact address (`CONTACT_EMAIL`) and links to "Persónuvernd" (BR-58); there is no placeholder. No rules or contacts are made up. |
+| `GET /info` | "Upplýsingar" | Two columns of equal width from 48rem, one column on narrower screens. Left, in two parts that share the column's height about 30% and 70% when the right column is the taller one: "Upplýsingar", with a short description of Sæludagar and the site; and "Dagsetningar", with the Sæludagar days (§11), when sign-up opens, when it closes, and the course-choice deadline, from the settings. Right: "Spurningar", the seven questions and answers of the redesign brief (RED section 6.3, word for word in Icelandic; the numbers in them come from BR-47) as an accordion. Each question is one line with a "+"; choosing it opens its answer and turns the sign to "−", and choosing it again closes it. All are closed at first, and several can be open at once. The accordion is made of `<details>` elements, so it works without JavaScript. No rules or contacts are made up. (Rebuilt on 30 November 2026, RED: the steps, the points text, the "Skoða viðburði" button and the contact section went; the contact address is in the footer.) |
 | `GET /privacy` | "Persónuvernd" (BR-58) | The privacy notice, public. It covers who is responsible, what is stored and where it comes from, what it is used for, who sees it, retention, the session cookie, the person's rights and the right to complain to Persónuvernd, and the two contact addresses (`CONTACT_EMAIL`, `PRIVACY_EMAIL`). Linked from the footer of every page and from "Upplýsingar". |
 | `GET/POST /login` | Login | In a centred box, with a back link to the front page in the top-left corner. Kennitala and 6-digit code fields; the browser checks their format before sending. The generic error from BR-04. A link to "Fá nýjan kóða". There is no self-registration: accounts come from the CSV import and the admin. |
 | `GET/POST /login/new-code` | Request a new code | The same centred box, with a back link to the login page. A kennitala field. The same confirmation message whatever happens (BR-08). |
@@ -326,9 +335,9 @@ Each rule has an ID that tests and section 16 refer to. In these rules, "teacher
 | Path | Purpose | Key elements |
 |---|---|---|
 | `GET /teacher` | The old teacher home | Redirects to the "Viðburðir sem þú sérð um" section of the front page, which replaced it on 2 November 2026. |
-| `GET/POST /teacher/events/new`, `/teacher/events/:id/edit` | Event form (the dialog posts to the same address; this page is what "Nýr viðburður" opens without JavaScript) | All BR-20 fields, with the English fields clearly marked optional. Up to 5 images (BR-27): choose several at once, see a preview of each, and remove any of them, saved or newly chosen. Braut checkboxes (from BR-18) and the restriction flag. A co-teacher section (owner or admin only). "Færa umsjón" (admins only): choose an active event manager to give the event to (BR-72). Validation messages next to each field. |
-| `GET /teacher/events/:id/preview` | Preview | The public event page and, below it, the event's card as it shows on the front page, as a student sees them, with a "Forskoðun" (preview) banner. Works for drafts. |
-| `GET/POST /teacher/events/:id` | Event management | Status and a "Birta" (publish) button. A participant table (name, braut, email, attended). Add a student (name search; a result shows the school email when another matching student has the same name and braut, even one beyond the 20 shown, BR-37) and remove buttons. Links to copy emails, send a message, print the list and take attendance. A delete button for the owner or an admin, disabled once attendance is marked. The POST actions are publish, delete, add-coteacher, remove-coteacher, add-student, remove-student and move-event; delete and the co-teacher actions are for the owner or an admin only, and move-event is for admins only (BR-72). |
+| `GET/POST /teacher/events/new`, `/teacher/events/:id/edit` | Event form (the dialog posts to the same address; this page is what "Nýr viðburður" opens without JavaScript) | All BR-20 fields, with the English fields clearly marked optional: "Stutt lýsing" above "Nánari lýsing", and "0 þýðir ókeypis" as the placeholder inside the fee field, not as a line under it. Up to 5 images (BR-27): choose several at once, see a preview of each, and remove any of them, saved or newly chosen. Braut checkboxes (from BR-18), with a note that a chosen braut makes the event only for its students (BR-24); there is no separate restriction flag. Validation messages next to each field. The edit address also answers the dialog that "Breyta" opens on the management page. |
+| `GET /teacher/events/:id/preview` | Preview | The public event page as a student sees it, with a "Forskoðun" (preview) banner. Works for drafts. (Until 30 November 2026 the event's card was shown below it; RED removed that.) |
+| `GET/POST /teacher/events/:id` | Event management | A "Til baka" link at the top left. The event's facts in one box at the top: title, status, when, where, "n / max", owner and co-teachers, with "Breyta", "Forskoða" and, for a draft, "Birta". "Breyta" opens the "Viðburður" dialog over the page with every field holding the event's current value (titles, both descriptions, host, day, times, location, maximum, fee, brautir) and its saved images, each with its remove control; "Vista" saves that event, never a new one, closes the dialog and shows the page again with the new values. Without JavaScript "Breyta" goes to the edit page. A participant table (name, braut, email, attended). Add a student (name search; a result shows the school email when another matching student has the same name and braut, even one beyond the 20 shown, BR-37) and remove buttons. Buttons to "Skrá Mætingu" (the attendance checklist; named "Mætingarlisti" until 30 November 2026), "Senda póst", "Prenta lista" and "Netföng" (copy the emails). A co-teacher box (owner or admin only) and "Færa umsjón" (admins only, BR-72); both were on the edit page until 30 November 2026. A delete button for the owner or an admin, disabled once attendance is marked. This page and its attendance, message and print pages share one look: the "Til baka" link, the page's name over the event's title, and boxes with the spacing, buttons and tables of the rest of the site. The POST actions are publish, delete, add-coteacher, remove-coteacher, add-student, remove-student and move-event; delete and the co-teacher actions are for the owner or an admin only, and move-event is for admins only (BR-72). |
 | `GET/POST /teacher/events/:id/attendance` | Attendance checklist | A mobile-first list of participants with large checkboxes that save immediately. A save that gets no answer in 15 seconds is given up, the tick goes back and the page says so; after a save that got no answer, "Vista" sends that row again, so the page and the stored attendance agree. It also says when the login has ended (BR-38). Read-only outside the BR-39 window. A manager's own row cannot be ticked by them (BR-38). |
 | `GET /teacher/events/:id/print` | Printable list | Event title, date, time and location, then a table of name, braut and an empty box. Uses a print stylesheet. |
 | `GET/POST /teacher/events/:id/message` | Message to participants | Subject and body (free text, written in any language) and a Send button. Shows the number of recipients. A second message inside 5 minutes is refused, and the form keeps what was typed and says how many minutes remain (BR-50). A deactivated student, kept on the event because their attendance is marked (BR-17), gets no email (BR-03) and is left out of the count and the copied email list. |
@@ -336,7 +345,7 @@ Each rule has an ID that tests and section 16 refer to. In these rules, "teacher
 ### Admin
 | Path | Purpose | Key elements |
 |---|---|---|
-| `GET /admin` | Admin home | The current dates and windows, the email outbox status (queued / failed), and links to every admin page. No statistics; those are a Later item. |
+| `GET /admin` | Admin home | A bento grid: one card for each admin page (settings, import, send codes, event managers, all events, export, purge, audit log), each with an icon, the page's name and a line saying what it is for. Each card is a link to its page. The cards differ in size on wide screens and stack in one column on narrow ones. The "Senda kóða" card also gives the email queue's two numbers (queued / failed), which had their own "Tölvupóstur" section until 30 November 2026. The dates are not repeated here: "Upplýsingar" shows them and "Stillingar" changes them. "Innhólf" becomes a card in M11. No statistics; those are a Later item. (Rebuilt on 30 November 2026, RED.) |
 | `GET/POST /admin/settings` | Dates | Sæludagar days (add or remove dates), sign-up opens and closes (date + time), course-choice deadline (date + time). A course-choice deadline that would start the automatic purge at once is refused (BR-55). |
 | `GET/POST /admin/import` | Student CSV import | Upload, then either the list of errors with line numbers, or a summary of changes (added, updated, deactivated, sign-ups to be removed, course choices to be cleared) with a Confirm button. |
 | `GET/POST /admin/codes` | Send codes | The number of active students, a warning that previous codes stop working, a Confirm button, and progress (queued / sent / failed). |
@@ -358,7 +367,7 @@ Each rule has an ID that tests and section 16 refer to. In these rules, "teacher
 - **Pragmas** on every connection: `journal_mode = WAL`, `foreign_keys = ON`, `busy_timeout = 5000`, `synchronous = NORMAL`.
 - **Timestamps** are ISO-8601 UTC text, e.g. `2027-03-11T10:00:00Z`. Iceland is UTC+0 all year with no daylight saving, so local time equals UTC.
 - **Event dates and times:** dates are `YYYY-MM-DD` and times are `HH:MM`.
-- **Schema version** is kept in `PRAGMA user_version`. Milestone 1 set it to 1; #52 moved it to 2 by adding `is_event_manager`; M6c moved it to 3, where the `event_images` table replaces `events.image_file` and every teacher account has the event-manager role again (BR-67). M9 moved it to 4: the `email_outbox.kind` CHECK list gains `'signup_added'` (BR-37), and the migration rebuilds `email_outbox` with the new CHECK, keeping its rows, and sets each waiting email's priority to its kind's new value (BR-53). `npm run migrate` upgrades a version 1, 2 or 3 database and keeps its data.
+- **Schema version** is kept in `PRAGMA user_version`. Milestone 1 set it to 1; #52 moved it to 2 by adding `is_event_manager`; M6c moved it to 3, where the `event_images` table replaces `events.image_file` and every teacher account has the event-manager role again (BR-67). M9 moved it to 4: the `email_outbox.kind` CHECK list gains `'signup_added'` (BR-37), and the migration rebuilds `email_outbox` with the new CHECK, keeping its rows, and sets each waiting email's priority to its kind's new value (BR-53). M10 moved it to 5: `events` gains `short_description_is` and `short_description_en` (BR-20) and loses `braut_restricted` (BR-24), and the `event_messages` table is new (BR-73). An event that had brautir without the flag is only for those brautir from this version on. `npm run migrate` upgrades a version 1, 2, 3 or 4 database and keeps its data.
 
 ```sql
 -- Exactly one row (id = 1).
@@ -410,10 +419,11 @@ CREATE TABLE events (
   status            TEXT    NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
   title_is          TEXT    NOT NULL,
   title_en          TEXT,
-  description_is    TEXT    NOT NULL,             -- plain text; line breaks allowed, no HTML
+  short_description_is  TEXT,                     -- "Stutt lýsing" on the card (BR-20); one line, at most 200 characters;
+  short_description_en  TEXT,                     --   NULL on an event saved before version 5, until it is next saved
+  description_is    TEXT    NOT NULL,             -- "Nánari lýsing"; plain text; line breaks allowed, no HTML
   description_en    TEXT,
   host              TEXT    NOT NULL,             -- Mótshaldari/Veitandi
-  braut_restricted  INTEGER NOT NULL DEFAULT 0 CHECK (braut_restricted IN (0,1)),
   capacity          INTEGER NOT NULL CHECK (capacity >= 1),
   fee_isk           INTEGER NOT NULL DEFAULT 0 CHECK (fee_isk >= 0),
   event_date        TEXT    NOT NULL,             -- must be in saeludagar_days when saved (checked in code)
@@ -426,6 +436,7 @@ CREATE TABLE events (
 );
 CREATE INDEX events_status_date ON events(status, event_date, start_time);
 
+-- An event with a row here is only for students of those brautir (BR-24).
 CREATE TABLE event_brautir (
   event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
   braut     TEXT    NOT NULL,
@@ -447,6 +458,17 @@ CREATE TABLE event_images (
   position  INTEGER NOT NULL
 );
 CREATE INDEX event_images_event ON event_images(event_id, position);
+
+-- Every message sent to an event's participants (BR-50), kept to show as "Tilkynningar" (BR-73).
+-- The sender is not stored. The purge deletes every row (BR-55).
+CREATE TABLE event_messages (
+  id        INTEGER PRIMARY KEY,
+  event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  subject   TEXT    NOT NULL,
+  body      TEXT    NOT NULL,                     -- plain text; line breaks allowed, no HTML
+  sent_at   TEXT    NOT NULL                      -- ISO UTC, when the message was queued
+);
+CREATE INDEX event_messages_event ON event_messages(event_id, sent_at);
 
 -- One row per sign-up. Attendance and the course choice live on the sign-up.
 CREATE TABLE registrations (
@@ -505,7 +527,7 @@ CREATE INDEX audit_at ON audit_log(at);
 
 ### Relationships
 - One user (an event manager, BR-67) owns many events, and many event managers co-teach many events (`event_coteachers`).
-- One event has many brautir (`event_brautir`) and many registrations.
+- One event has many brautir (`event_brautir`), many registrations and many messages (`event_messages`, BR-73).
 - One student has many courses (`student_courses`) and at most 4 registrations, at most 2 of them on one day when a sign-up is made (checked in code, BR-32, BR-65; an event moved later is the exception, BR-28).
 - A registration holds that event's attendance and course choice.
 
@@ -672,6 +694,7 @@ No absence balances are stored (BR-46). The uploaded CSV is never stored (BR-15)
 | Courses and course choices | Own | No | Not shown | Through the export |
 | Attendance | Own | No | Yes | Yes |
 | Sign-up counts | Yes | Yes | Yes | Yes |
+| Messages to an event's participants, "Tilkynningar" (BR-73) | Those of the events they are signed up for | No, unless signed up for the same event | Yes | Yes |
 
 ### Retention
 - Data is purged manually or automatically per BR-55.
@@ -807,7 +830,7 @@ These were decided in the interview; the items marked "assumed" still need confi
   - **Controls:** the search and sort controls wrap onto new lines on narrow screens.
   - **Header:** the header switches to the menu button below 48rem.
   - **Phones:** the attendance checklist is built for phones, with tap targets of at least 44 px.
-- **Look and feel:** consistent spacing, buttons, borders and cards, with subtle hover and focus states on buttons, links and event cards. A whole event card opens the event page.
+- **Look and feel:** consistent spacing, buttons, borders and cards, with subtle hover and focus states on buttons, links and event cards. A whole event card opens the event page. The boxes on the event, management, "Upplýsingar" and "Stjórnendasvæði" pages share one card style (M10). Animations are short, and a person who has asked for reduced motion (`prefers-reduced-motion`) gets none.
 - **Browsers (original NFR-03):** current Chrome, Firefox and Safari, on desktop and on mobile (iOS Safari, Android Chrome).
 - **Accessibility (WCAG 2.1 AA basics):**
   - keyboard access everywhere, with a visible focus indicator
@@ -823,9 +846,10 @@ These were decided in the interview; the items marked "assumed" still need confi
   - image preview on upload
   - for the mobile menu and the front page's "Sía" and "Raða" menus: closing with Escape or by tapping outside; for the mobile menu also its closing animation, closing when a link is chosen and keeping focus inside it while open (these menus work without JavaScript)
   - "Skrá" and "Afskrá" on event cards without reloading the page (they are plain forms without JavaScript): one request at a time, the list stays where it is on screen, the search and filter forms keep what is typed or ticked in them, a second press right after the page's content moves is ignored, so a double-click or a held Enter acts once, and keyboard focus moves on to the next card only after a press with the keyboard
-  - the "Nýr viðburður" dialog (without JavaScript the button goes to the form page)
+  - the "Nýr viðburður" dialog and, on the management page, the same dialog for "Breyta", each with its zoom in and out (without JavaScript both go to the form page)
+  - on the front page, the list following the search field while the person types: it waits a quarter of a second after the last key, sends one request at a time, drops an unfinished request when a newer one starts, sends none while the text is unchanged, and the field keeps the keyboard focus and what is typed in it (without JavaScript, "Leita")
   - in the event form and the dialog, a preview of each chosen image with its own remove button (without JavaScript the file field still takes several images, and saved ones have a remove checkbox)
-  - on the event page, the arrows and the "Mynd n af m" count for the images (without JavaScript the images scroll sideways)
+  - on the event page, the arrows, which go round in the direction pressed (BR-27), and the "Mynd n af m" count for the images (without JavaScript the images scroll sideways)
   - on "Fjarvistastig", the steppers without reloading the page (they are plain forms without JavaScript)
   - when a page loads with an error message (a form that came back with errors, a failed login, a refused action), moving keyboard focus to that message, so that a screen reader reads it out (without JavaScript the message is in the same place, and the errors are still linked to their fields)
 - **Fonts:** system font stack only, with no external requests.
@@ -834,6 +858,8 @@ These were decided in the interview; the items marked "assumed" still need confi
 | Item | Icelandic | English |
 |---|---|---|
 | Date and time | "11. mars 2027, kl. 10:00–12:00" | "11 March 2027, 10:00–12:00" |
+| Date and time on an event card (M10) | Two lines: "11. mars 2027", then "10:00–12:00", with no comma and no "kl." | "11 March 2027", then "10:00–12:00" |
+| The Sæludagar days (M10) | In date order. Days in a row are one range, "11. mars - 13. mars 2027", with the year once, at its end; other days stand apart, "11. mars 2027, 15. mars 2027"; both can occur together, "11. mars - 12. mars 2027, 15. mars 2027" | "11 March - 13 March 2027" |
 | Fee | "2.500 kr." | "ISK 2,500" |
 | Free | "Ókeypis" | "Free" |
 
@@ -848,7 +874,7 @@ Everything in sections 3–11:
 - **Accounts:** one login form (kennitala + code), lockout, new-code self-service, sessions and roles.
 - **Admin:** settings, CSV import, send codes, teacher accounts, all events, office export, purge (manual and automatic), audit log.
 - **Teacher:**
-  - events: drafts, preview, publish, edit, delete, image, brautir and restriction flag, co-teachers
+  - events: drafts, preview, publish, edit, delete, image, brautir (which restrict the event, BR-24), co-teachers
   - participants: manual add and remove, copy emails, send a message, printable list
   - attendance checklist
 - **Student:** browse and filter by braut, sign up and cancel with every rule, "Þínir viðburðir", course choices.
@@ -857,6 +883,8 @@ Everything in sections 3–11:
 - **Front page (M6b):** sign-up on event cards, "Sía" with every filter and "Raða", the "n/4" counter and the 2-per-day limit, the student and teacher pages folded into the front page, the "Nýr viðburður" dialog (BR-63 to BR-66).
 - **Operations:** daily backups, the 1,000-user load test, deployment notes in the README.
 - **Audit fixes (M9):** the privacy notice, image metadata removal, no session for guests, email queue order, event ownership transfer and the smaller fixes (section 13).
+- **Redesign (M10):** the header and the fb.is-style footer, event cards with a short description and separate date and time lines, live search, day ranges, the rebuilt event, "Upplýsingar", "Stjórnendasvæði" and management pages, "Tilkynningar" (BR-73), editing in the dialog, and brautir that restrict an event without a flag (BR-24).
+- **Inbox (M11):** the school's mailbox on an admin page. It waits for the school to register the app (open question 26).
 
 ### Later: Should (first after the MVP)
 - An email reminder, a few days before the deadline, to students who attended but have not chosen a course. The exact timing is open question 18.
@@ -1092,6 +1120,46 @@ Acceptance:
 - A migration test takes a version 3 database to 4 and keeps its rows.
 - The load test still passes.
 
+### M10: Redesign and feature update
+Added on 30 November 2026 from `docs/redesign-requirements.md` (source RED), its sections 1 to 7, 9 and 10, with the decisions of that day: everyone still sees an event that is only for some brautir (BR-24); "Tilkynningar" are the messages sent with "Senda póst" (BR-73); and the inbox, section 8 of the brief, is M11. It adds no packages. It changes the data model (schema version 5), which was approved on 30 November 2026.
+
+Do:
+- **Data model (section 7):** schema version 5, with a migration that keeps every row: `short_description_is` and `short_description_en` on `events`, `braut_restricted` dropped, and the `event_messages` table.
+- **Brautir (BR-24, BR-20):** a chosen braut makes the event only for its students; the flag and its checkbox go. Cards and the event page say "Aðeins fyrir: {brautir}", and a student the event is not for gets no "Skrá".
+- **Short description (BR-20):** "Stutt lýsing" in the form and the dialog, above "Nánari lýsing"; the card shows it.
+- **Header and footer (§6):** the larger logo and the controls near the corners; the fb.is-style footer with the contact address (BR-58).
+- **Front page (§6, §11, BR-63):** the card's date, time and location lines; "Umsjón" next to "Forskoða"; the Sæludagar days as ranges, there and wherever the days are listed in a sentence; the list following the search field; more space between the sections.
+- **Dialog (§6):** larger, with a wider image area; the zoom in and out; "0 þýðir ókeypis" as the fee field's placeholder.
+- **Event page (§6, BR-27, BR-73):** "Til baka" at the top left; the facts inside "Lýsing"; "Tilkynningar" below it; arrows that go round the way they point. The preview no longer shows the card.
+- **"Upplýsingar" (§6):** the two columns, "Dagsetningar" and the accordion with the seven questions.
+- **"Stjórnendasvæði" (§6):** the bento grid; the dates and the "Tölvupóstur" section go, and the queue's two numbers move to the "Senda kóða" card.
+- **Event management (§6, BR-72):** the facts in a box; "Breyta" opens the dialog holding the event's values and saves the same event; "Skrá Mætingu"; the co-teacher box and "Færa umsjón" move here from the edit page; one look for the management, attendance, message and print pages.
+- **Purge and privacy (BR-55, BR-58):** the purge deletes the kept messages, and the privacy notice mentions them.
+- **Not in this milestone:** the inbox, and with it "Innhólf" in the header and on "Stjórnendasvæði" (M11).
+
+Acceptance:
+- **Tests:** each of BR-20, BR-24, BR-27 (the markup the arrows need), BR-50, BR-55, BR-58, BR-63 (what the page gives the script), BR-72 and BR-73 has a test named with its ID for what M10 changed in it. `npm test` passes.
+- **Migration:** a test takes a version 4 database to 5 and keeps its rows; an event with brautir and no flag is only for those brautir afterwards.
+- **Brautir:** a student of another braut, or of none, cannot sign up for an event with brautir, from the card, from the event page or with a request made by hand, and still sees the event. A teacher can still add that student by hand (BR-37).
+- **"Tilkynningar":** a signed-up student, the event's managers and an admin see a sent message below the description; a guest, a student who is not signed up and a teacher who does not manage the event do not; a student who cancels no longer does; a purge leaves none.
+- **Editing:** saving from the dialog on the management page changes that event and creates no other; the page then shows the new values; validation errors show next to their fields and nothing is saved.
+- **Days:** days in a row show as one range and others apart, in date order, on the front page and on "Upplýsingar".
+- **Without JavaScript:** search works with "Leita", the accordion opens and closes, "Breyta" and "Nýr viðburður" go to the form page, and the images scroll sideways.
+- **Rules kept:** no new packages, no inline scripts or styles (§9 item 2), every text in both dictionaries, and no "atburður" (BR-61). A guest who opens a page still gets no session (BR-70).
+- **Checked by hand:** in the browser, at phone, tablet and desktop widths, in light and dark mode, with no errors in the console: the header and footer, the front page with the live search, the dialog opening and closing (also with reduced motion), the event page and its arrows by mouse, touch and keyboard, "Upplýsingar", "Stjórnendasvæði", and the management, attendance, message and print pages.
+
+### M11: The school's inbox ("Tölvupóstur")
+Added on 30 November 2026 from `docs/redesign-requirements.md` (source RED), section 8. **Not started: it waits for open question 26.** The brief asks for the school's real mailbox, shown to admins only, and forbids a mock; so nothing is built until the school has given the site access to a mailbox.
+
+Known so far:
+- **The provider:** the school's mail is Microsoft 365 (the MX record of `fb.is` points to `mail.protection.outlook.com`, checked 30 November 2026), so the inbox reads the mailbox through Microsoft Graph.
+- **The access:** the site itself, not the person using it, reads one mailbox, with an app registration in the school's Microsoft Entra ID that is limited to that mailbox. This is not Microsoft login for users, which stays out of scope (section 12).
+- **The page (RED section 8):** three panels: folders on the left with unread counts, the list of messages in the chosen folder beside it, and the chosen message below both, across the page; stacked on narrow screens. Opening a message marks it read in the mailbox. Loading, empty and error states, with a clear message when the mailbox cannot be reached or the access has expired.
+- **"Innhólf":** a button in the header between the login control and the language toggle, and a card on "Stjórnendasvæði", for admins only.
+- **Constraints to keep:** no secret in the browser or in the repository (section 9 item 11); a message's HTML is never run in the site's own pages; the mailbox is read when the page asks, and no copy of it is kept in the database.
+
+The "Do" and "Acceptance" lists are written when open question 26 is answered.
+
 ---
 
 ## 14. Agent rules
@@ -1130,7 +1198,8 @@ Each item names the section or milestone it blocks and what to do until it is an
 | 22 | **The purge and student event managers:** BR-55 deletes every student and keeps the events. A student with the event-manager role (BR-67) can own or co-teach events, and the database refuses to delete a user who does. What should the purge do with those events and that student? Answered on 17 November 2026: the events move to the admin who runs the purge, and the student's co-teacher links are removed with the student (BR-55). The automatic purge has no admin running it, so there the events go to the active admin whose account is oldest; that part is the builder's choice, for the project owner to change. | BR-55, M8 | Build as answered, in M8. |
 | 23 | **Moving an event onto a full day:** when a published event is moved to another day, a student signed up for it can end up with more than 2 events that day (BR-65). Is that acceptable, as it is for overlaps (BR-28), or should the move be refused? | BR-28, BR-65 | Not checked again, as for overlaps; the students get the change email. |
 | 24 | **Purging before the deadline:** BR-55 says the admin purges "after the export". Should the site refuse a purge until the course-choice deadline has passed? Answered on 20 November 2026: no. A purge is allowed at any time, so test data can be cleared before Sæludagar; the typed confirmation and a warning before the deadline guard against a mistake (BR-55). | BR-55, M8 | Built in M8. |
-| 25 | **Contact addresses:** the school must supply `CONTACT_EMAIL` (questions about Sæludagar) and `PRIVACY_EMAIL` (the data protection officer), which the privacy notice and "Upplýsingar" show (BR-58). | BR-58, launch | The settings stay empty in development, and the site will not start in production. |
+| 25 | **Contact addresses:** the school must supply `CONTACT_EMAIL` (questions about Sæludagar) and `PRIVACY_EMAIL` (the data protection officer), which the privacy notice shows; the footer of every page shows `CONTACT_EMAIL` too (BR-58). | BR-58, launch | The settings stay empty in development, and the site will not start in production. |
+| 26 | **Access to a mailbox for the inbox (M11).** The school's kerfisstjóri must decide which mailbox the inbox shows (a shared mailbox for Sæludagar is safer than the school's main one, which holds mail that has nothing to do with Sæludagar) and register an app for the site in the school's Microsoft Entra ID: the tenant ID, the client ID, a client secret or certificate, and the right to read mail and mark it read in that one mailbox only. Microsoft's way to limit an app to one mailbox is "RBAC for Applications" in Exchange Online (the "Application Mail.ReadWrite" role with a scope that holds only that mailbox), which replaces the older application access policies; the same permission must then not also be granted for the whole organisation in Entra ID, or the limit does not hold (checked against Microsoft's documentation on 30 November 2026; check again when M11 starts). The server must also be able to reach `login.microsoftonline.com` and `graph.microsoft.com`. The data protection officer should see this before it is used (open question 11). | M11 | Do not build the inbox, and do not show "Innhólf". |
 
 ---
 
@@ -1145,6 +1214,7 @@ Each item names the section or milestone it blocks and what to do until it is an
 - **IMP**: `docs/improvements-requirements.md`, the improvements brief from the project owner on 2 November 2026.
 - **WIR**: `docs/wireframes-requirements.md`, the event page and "Fjarvistastig" brief from the project owner on 12 November 2026, with the owner's decisions of 13 November 2026 (who sees "Hópur", 4 points a step, up to 5 images, and open questions 14 and 21).
 - **AUD**: the external audit of 23 November 2026 (findings A-01 to A-14), which the project owner declared the source of truth on 24 November 2026. It is built in M9.
+- **RED**: `docs/redesign-requirements.md`, the redesign and feature brief of 30 November 2026, with the decisions of that day (who sees an event that is only for some brautir, where "Tilkynningar" come from, schema version 5, and the inbox as its own milestone). Sections 1 to 7, 9 and 10 are built in M10; section 8 is M11.
 - **#52**: the pull request of that number by a team member, merged on 2026-10-29 before the spec described it.
 
 Older drafts on the `kari` and `Andri` git branches mentioned the roles "Gestur" and "Áfangastjóri" and some teacher notes. They were used only to prompt interview questions; every decision they touched is listed as INT.
@@ -1171,19 +1241,20 @@ Older drafts on the `kari` and `Andri` git branches mentioned the roles "Gestur"
 | BR-17 | INT; WIR (a removed course gives its points back: open question 14); AUD A-13 (cleared choices in the message) |
 | BR-18 | NOTES (braut information for filtering, "ef hægt"); INT (derived from the CSV) |
 | BR-19 | REQ NFR-01 (open, resolved in INT: reversible encryption) |
-| BR-20 | REQ FR-05 (title, host, braut, description, maximum, fee, image); INT (date, times, location, several brautir, flag, bilingual text, co-teachers) |
+| BR-20 | REQ FR-05 (title, host, braut, description, maximum, fee, image); INT (date, times, location, several brautir, flag, bilingual text, co-teachers); RED (the short description; the flag removed) |
 | BR-21 | INT |
 | BR-22 | REQ user story (see how my event appears to students); INT (drafts, preview, publish) |
 | BR-23 | REQ FR-06; NOTES ("Heimasíðu sem sýnir öll atburðin"); INT (public viewing; names hidden); WIR ("Hópur", for the event's managers only) |
-| BR-24 | INT |
+| BR-24 | INT; RED (a chosen braut restricts the event; everyone still sees it: decided 30 November 2026) |
 | BR-25 | REQ FR-03; NOTES (button to filter by braut) |
 | BR-26 | REQ FR-05 (Þátttökugjald); INT (display only; 0 = free; whole ISK) |
-| BR-27 | REQ FR-05 (Mynd); INT (optional, ≤ 2 MB, file types); WIR (up to 5 images, stepped through with arrows) |
+| BR-27 | REQ FR-05 (Mynd); INT (optional, ≤ 2 MB, file types); WIR (up to 5 images, stepped through with arrows); RED (the arrows go round the way they point) |
 | BR-28 | INT; IMP (the limit on one day; that a move is not checked against it is open question 23) |
 | BR-29 | INT; AUD A-13 (deleting twice counts as done) |
 | BR-30 | NOTES ("Fyrir sér-atburður / ferða atburður"); INT (no special rules) |
 | BR-71 | AUD A-02 (image metadata); decided 24 November 2026 |
-| BR-72 | AUD A-09 (moving an event to another manager); decided 24 November 2026 |
+| BR-72 | AUD A-09 (moving an event to another manager); decided 24 November 2026; RED (moved from the edit page to the management page) |
+| BR-73 | RED ("Tilkynningar"); decided 30 November 2026 (built from "Senda póst", BR-50) |
 | BR-31 | INT; EMAIL (one sign-up period for all events) |
 | BR-32 | REQ FR-08 (only while places remain); INT (window, braut rule, 4 sign-ups, no overlaps); IMP (the limit on one day) |
 | BR-33 | INT (overlaps banned; standard definition of overlapping time ranges) |
@@ -1203,20 +1274,20 @@ Older drafts on the `kari` and `Andri` git branches mentioned the roles "Gestur"
 | BR-47 | INT; IMP (the limit on one day) |
 | BR-48 | INT; AUD A-04 (the `merkt_af` column); decided 24 November 2026 |
 | BR-49 | INT (confirmation round) |
-| BR-50 | REQ user story (email everyone signed up for my event); INT (copy list and send from site; Reply-To in confirmation round); AUD A-05 (one message per 5 minutes) |
+| BR-50 | REQ user story (email everyone signed up for my event); INT (copy list and send from site; Reply-To in confirmation round); AUD A-05 (one message per 5 minutes); RED (messages kept as "Tilkynningar", BR-73) |
 | BR-51 | REQ user story (overview of everyone signed up); INT (printable list) |
 | BR-52 | INT |
 | BR-53 | INT; AUD A-05 (send order by priority) |
 | BR-54 | INT |
-| BR-55 | INT; the project owner's decisions of 17 and 20 November 2026 (open questions 22 and 24) |
+| BR-55 | INT; the project owner's decisions of 17 and 20 November 2026 (open questions 22 and 24); RED (the purge deletes the kept messages, BR-73) |
 | BR-56 | INT; #52 (the event-manager role) |
 | BR-57 | INT; AUD A-03 (no cookie for a guest, BR-70) |
-| BR-58 | INT; AUD A-01 (a privacy notice replaces "no privacy page"); decided 24 November 2026 |
+| BR-58 | INT; AUD A-01 (a privacy notice replaces "no privacy page"); decided 24 November 2026; RED (the contact address moved to the footer) |
 | BR-59 | INT (bilingual from the start, changed during the interview) |
 | BR-60 | INT |
 | BR-61 | INT; EMAIL (the school uses "viðburður") |
 | BR-62 | DES (light and dark mode, theme switch) |
-| BR-63 | DES (search, "Leita" and "Sía"); IMP ("Raða", every filter and order); BR-25 (the braut filter, kept inside "Sía"); AUD A-13 (no days set) |
+| BR-63 | DES (search, "Leita" and "Sía"); IMP ("Raða", every filter and order); BR-25 (the braut filter, kept inside "Sía"); AUD A-13 (no days set); RED (the list follows the search field) |
 | BR-64 | DES ("Þínir atburðir" / "Aðrir atburðir", written "viðburðir" per BR-61); IMP (the counter, and one place for a student's events) |
 | BR-65 | IMP |
 | BR-66 | IMP |
@@ -1232,6 +1303,7 @@ Older drafts on the `kari` and `Andri` git branches mentioned the roles "Gestur"
 | NFR-02 (responsive) | REQ | §11 |
 | NFR-03 (Chrome, Firefox, Safari) | REQ | §11 |
 | The logo, red and white, the header and mobile menu, the card grid, the Upplýsingar page | DES | §6, §11, M5b |
+| The header corners and larger logo, the fb.is-style footer, the card's date and time lines, the day ranges, the dialog's size and zoom, the pages rebuilt in M10 | RED | §6, §11, M10 |
 | NFR-04 (1,000 concurrent users) | REQ; INT (load test) | §10, M8 |
 | Audit fixes: log content, `127.0.0.1` listening, CSV checks, the held import, startup jobs, CI | AUD A-05, A-07, A-08, A-12, A-13, A-14 | §8, §9, §10, M9 |
 | Stack: Node.js, EJS, SCSS, SQLite, JavaScript | REQ ("Tæki") | §10 |

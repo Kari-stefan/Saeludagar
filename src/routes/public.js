@@ -6,8 +6,8 @@ import { LANGUAGES } from '../i18n/index.js';
 import { setFlash } from '../middleware/flash.js';
 import { safeReturnPath, THEMES } from '../middleware/language.js';
 import {
-  browseEvents, eventAccess, eventFilters, FILTER_KEYS, filterEvents, getEvent, parseEventId, publishedEvents, searchTerm, SORTS, sortOrder,
-  teacherEvents,
+  browseEvents, eventAccess, eventFilters, eventMessages, FILTER_KEYS, filterEvents, getEvent, parseEventId, publishedEvents, searchTerm,
+  SORTS, sortOrder, teacherEvents,
 } from '../services/events.js';
 import { MAX_IMAGE_BYTES, MAX_IMAGES_PER_EVENT } from '../services/images.js';
 import { brautList } from '../services/import.js';
@@ -123,17 +123,21 @@ export function publicRouter({ db }) {
 
   // §6 event page: published events, and drafts for those who may preview them (BR-22, BR-23).
   // Students see "Skrá mig" or "Afskrá mig"; guests a link to log in that comes back here. Who
-  // runs the event and who is in it follow BR-68.
+  // runs the event and who is in it follow BR-68. "Tilkynningar" (BR-73) are loaded only for a
+  // student signed up for the event and for those who manage it (owner, co-teachers, admins);
+  // everyone else gets null and no section.
   router.get('/events/:id', (req, res, next) => {
     const id = parseEventId(req.params.id);
     const event = id === null ? undefined : getEvent(db, id);
     const access = event ? eventAccess(db, req.user, event) : null;
     if (!event || (event.status !== 'published' && !access)) return next();
     const student = req.user?.role === 'student';
+    const signup = student ? signupFor(db, req.user.id, event.id) ?? null : null;
     res.render('public/event', {
       event,
       window: signupWindow(db),
-      signup: student ? signupFor(db, req.user.id, event.id) ?? null : null,
+      signup,
+      messages: signup || access ? eventMessages(db, event.id) : null,
       ...eventPeople(db, event, { loggedIn: Boolean(req.user), access }),
     });
   });

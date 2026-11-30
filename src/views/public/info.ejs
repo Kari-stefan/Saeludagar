@@ -1,40 +1,38 @@
 <%#
-  §6 "Upplýsingar". The text comes from AGENT_START §2 and the business rules, and the dates from
-  the settings. Nothing about contacts or school rules is made up: the contact address is
-  CONTACT_EMAIL (BR-58), which production cannot start without, and the section links to /privacy.
+  §6 "Upplýsingar": two columns of boxes. Left, what Sæludagar is and the current dates (from the
+  settings); right, the seven questions and answers of the redesign brief as an accordion made of
+  <details> elements, so it works without JavaScript. The numbers in the answers come from the
+  route (BR-47). The contact address is in the footer (BR-58).
 -%>
 <%- include('../partials/header', { pageTitle: t('pages.info') }) %>
-<article class="prose">
-  <h1><%= t('pages.info') %></h1>
-  <p class="lead"><%= t('info.intro') %></p>
+<div class="info">
+  <div class="info__left">
+    <section class="panel info__about">
+      <h1><%= t('pages.info') %></h1>
+      <p class="lead"><%= t('info.intro') %></p>
+    </section>
 
-  <h2><%= t('info.datesHeading') %></h2>
-  <dl class="facts">
-    <dt><%= t('admin.settings.daysHeading') %></dt>
-    <dd><%= settings.days.length > 0 ? settings.days.map((day) => formatDate(day)).join(', ') : t('admin.settings.notSet') %></dd>
-    <% for (const name of ['signupOpens', 'signupCloses', 'choiceDeadline']) { -%>
-    <dt><%= t(`admin.settings.${name}`) %></dt>
-    <dd><%= settings[name] ? formatDateTime(settings[name]) : t('admin.settings.notSet') %></dd>
+    <section class="panel info__dates" aria-labelledby="dates-heading">
+      <h2 id="dates-heading"><%= t('info.datesHeading') %></h2>
+      <dl class="facts">
+        <dt><%= t('admin.settings.daysHeading') %></dt>
+        <dd><%= settings.days.length > 0 ? formatDays(settings.days) : t('admin.settings.notSet') %></dd>
+        <% for (const name of ['signupOpens', 'signupCloses', 'choiceDeadline']) { -%>
+        <dt><%= t(`admin.settings.${name}`) %></dt>
+        <dd><%= settings[name] ? formatDateTime(settings[name]) : t('admin.settings.notSet') %></dd>
+        <% } -%>
+      </dl>
+    </section>
+  </div>
+
+  <section class="panel info__faq" aria-labelledby="faq-heading">
+    <h2 id="faq-heading"><%= t('info.faqHeading') %></h2>
+    <% for (const name of ['login', 'signup', 'cancel', 'attendance', 'points', 'change', 'inna']) { -%>
+    <details class="faq__item">
+      <summary class="faq__question"><span class="faq__text"><%= t(`info.faq.${name}.q`) %></span><span class="faq__sign faq__sign--closed" aria-hidden="true">+</span><span class="faq__sign faq__sign--open" aria-hidden="true">−</span></summary>
+      <div class="faq__answer"><p><%= t(`info.faq.${name}.a`, numbers) %></p></div>
+    </details>
     <% } -%>
-  </dl>
-
-  <h2><%= t('info.howHeading') %></h2>
-  <ol class="steps">
-    <% for (const step of ['login', 'signup', 'cancel', 'attend', 'choose']) { -%>
-    <li><%= t(`info.steps.${step}`, numbers) %></li>
-    <% } -%>
-  </ol>
-
-  <h2><%= t('info.pointsHeading') %></h2>
-  <p><%= t('info.points', numbers) %></p>
-  <p><%= t('info.pointsOffice') %></p>
-
-  <h2><%= t('info.contactHeading') %></h2>
-  <% if (contactEmail) { const [before, after] = t('info.contact').split('{email}'); -%>
-  <p><%= before %><a href="mailto:<%= contactEmail %>"><%= contactEmail %></a><%= after %></p>
-  <% } -%>
-  <p><a href="/privacy"><%= t('info.privacyLink') %></a></p>
-
-  <p><a class="button" href="/"><%= t('info.toEvents') %></a></p>
-</article>
+  </section>
+</div>
 <%- include('../partials/footer') %>

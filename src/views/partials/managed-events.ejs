@@ -1,7 +1,10 @@
 <%#
   §6: on the front page, the events this person owns or co-teaches, drafts included. Each links to
   its management page (participants, attendance, messages); a draft can be previewed and published
-  from here. Takes `managed`.
+  from here, and "Umsjón" opens the same management page as the event's name. Takes `managed`. The
+  page renders this only for those who can manage events, and `managed` holds only their own and
+  co-taught events, so the buttons need no further permission check here; the management routes
+  check again on the server.
 -%>
 <section class="home-section" id="managed-events" aria-labelledby="managed-heading">
   <div class="home-section__head">
@@ -31,6 +34,7 @@
           <td>
             <div class="table__actions">
               <a class="button button--small button--secondary" href="/teacher/events/<%= event.id %>/preview"><%= t('events.preview.link') %><span class="visually-hidden">: <%= title %></span></a>
+              <a class="button button--small" href="/teacher/events/<%= event.id %>"><%= t('events.manage') %><span class="visually-hidden">: <%= title %></span></a>
               <% if (event.status === 'draft') { -%>
               <form method="post" action="/teacher/events/<%= event.id %>">
                 <input type="hidden" name="_csrf" value="<%= csrfToken() %>">

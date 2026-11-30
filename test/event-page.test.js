@@ -44,15 +44,41 @@ describe('the event page (§6)', () => {
     const id = insertEvent(site.db, people.owner.id, { title_is: 'Skíðaferð', description_is: 'Fyrsta lína.\nÖnnur lína.' });
     const html = await page(as.jona, id);
     const article = /<article class="event">[\s\S]*<\/article>/.exec(html)[0];
-    // In this order: the title and facts, then the two columns.
-    assert.match(article, /<h1>Skíðaferð<\/h1>\s*<dl class="facts">[\s\S]*<\/dl>\s*<div class="event__columns">\s*<div class="event__main">/);
+    // In this order: the title, then the two columns.
+    assert.match(article, /<h1>Skíðaferð<\/h1>\s*<div class="event__columns">\s*<div class="event__main">/);
     const [main, side] = article.split('<div class="event__side">');
-    assert.match(main, /class="event-box gallery"[\s\S]*<h2 id="description-heading">Lýsing<\/h2>\s*<div class="event__description">Fyrsta lína\.\nÖnnur lína\.<\/div>/);
+    assert.match(main, /class="event-box gallery"[\s\S]*<h2 id="description-heading">Lýsing<\/h2>\s*<dl class="facts event__facts">[\s\S]*?<\/dl>\s*<div class="event__description">Fyrsta lína\.\nÖnnur lína\.<\/div>/);
     assert.doesNotMatch(main, /signup-heading|manager-heading|group-heading/);
     // "Hópur" comes directly after "Viðburðastjóri", which is what stacks them that way on a phone.
     assert.match(side, /<h2 id="signup-heading">Skráning<\/h2>[\s\S]*<h2 id="manager-heading">Viðburðastjóri<\/h2>[\s\S]*?<\/section>\s*<section class="event-box" aria-labelledby="group-heading">\s*<h2 id="group-heading">Hópur<\/h2>/);
     // A teacher has no sign-up box, so the column starts with "Viðburðastjóri".
     assert.match((await page(as.other, id)).split('<div class="event__side">')[1], /^\s*<section class="event-box" aria-labelledby="manager-heading">/);
+  });
+
+  test('§6: "Til baka" is the first thing on the page, at the top left, and goes to the front page; "Allir viðburðir" is gone', async () => {
+    const id = insertEvent(site.db, people.owner.id);
+    const draft = insertEvent(site.db, people.owner.id, { status: 'draft' });
+    for (const [key, eventId] of [['guest', id], ['jona', id], ['owner', id], ['owner', draft]]) {
+      const html = await page(as[key], eventId);
+      // Before the draft notice, the messages and the article.
+      assert.match(html, /<main id="main" class="container site-main" tabindex="-1">\s*<a class="back-link" href="\/"><svg[^>]*>[\s\S]*?<\/svg>\s*Til baka<\/a>/, key);
+      assert.equal(html.match(/class="back-link"/g).length, 1, key);
+      assert.doesNotMatch(html, /Allir viðburðir/, key);
+    }
+    const english = site.browser();
+    await english.post('/language', { lang: 'en', returnTo: '/' });
+    assert.match(await page(english, insertEvent(site.db, people.owner.id)), /<a class="back-link" href="\/">[\s\S]*?<\/svg>\s*Back<\/a>/);
+  });
+
+  test('§6, BR-24: the facts are inside "Lýsing", above the description, in their order and with their labels', async () => {
+    const id = insertEvent(site.db, people.owner.id, { description_is: 'Lýsingin sjálf.', brautir: ['Starfsbraut'], fee_isk: 1500 });
+    const description = box(await page(as.guest, id), 'description');
+    assert.match(description, /^<section class="event-box" aria-labelledby="description-heading">\s*<h2 id="description-heading">Lýsing<\/h2>[\s\S]*<dl class="facts event__facts">[\s\S]*<\/dl>\s*<div class="event__description">Lýsingin sjálf\.<\/div>\s*<\/section>$/);
+    const labels = [...description.matchAll(/<dt>([^<]+)<\/dt>/g)].map((m) => m[1]);
+    assert.deepEqual(labels, ['Hvenær', 'Hvar', 'Mótshaldari/Veitandi', 'Aðeins fyrir', 'Þátttökugjald', 'Skráðir']);
+    assert.match(description, /<dt>Þátttökugjald<\/dt>\s*<dd>1\.500 kr\.<\/dd>/);
+    // Nothing between the title and the columns any more.
+    assert.equal((await page(as.guest, id)).match(/<dl class="facts/g).length, 1);
   });
 
   test('§6: the page is in English for an English session, with the Icelandic title where there is no English one', async () => {

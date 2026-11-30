@@ -17,9 +17,28 @@
 // The front page's sections: a heading on the left and the search on the right, wrapping on
 // narrow screens. A student's own events sit in a shaded panel (BR-64).
 // A link to a section stops below the message that sticks to the top of the page.
+// The sections are set clearly apart, 3rem between them (§6). A section after an unboxed one also
+// gets a hairline, halfway between them; "Þínir viðburðir" has its own box.
+.home-lead {
+  margin-bottom: var(--space-6);
+}
+
 .home-section {
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-6);
   scroll-margin-top: 6.5rem;
+}
+
+.home-section:not(.home-section--mine) + .home-section,
+.home-section + .home-section__head--end {
+  margin-top: calc(var(--space-5) - var(--space-6));
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+// The wrappers live-search.js swaps (BR-63) add no box of their own.
+.browse__kept,
+.browse__chips {
+  display: contents;
 }
 
 .home-section--mine {
@@ -35,7 +54,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
 
   h2 {
     margin: 0;
@@ -234,7 +253,7 @@
 }
 
 .day {
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-6);
 
   > h2,
   > h3 {
@@ -333,6 +352,22 @@
 .event-card__brautir {
   font-size: 0.9375rem;
   color: var(--color-muted);
+}
+
+// §11: the date, then the time on its own line, then the place, each a line of its own.
+.event-card__meta > span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.event-card__date {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.event-card__time {
+  margin-bottom: var(--space-1);
+  font-variant-numeric: tabular-nums;
 }
 
 .event-card__summary {
@@ -462,8 +497,72 @@
   }
 }
 
+// The facts at the top of "Lýsing": each label small and muted above its value, one pair to a row
+// on a phone and two where there is room, with a hairline between them and the description.
+.event__facts {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+
+  @media (min-width: 30rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  dt {
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+
+  dd {
+    color: var(--color-text);
+  }
+}
+
+.event__fact {
+  min-width: 0;
+}
+
 // Plain-text descriptions keep their line breaks without any HTML (§9, item 5).
 .event__description {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+// "Tilkynningar" (BR-73): the messages sent to the participants, newest first. Their text keeps
+// its line breaks as the description does.
+.announcements {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.announcement {
+  min-width: 0;
+
+  & + & {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.announcement__subject {
+  margin: 0;
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+
+.announcement__time {
+  margin: 0 0 var(--space-2);
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.announcement__body {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
@@ -536,6 +635,11 @@
   scroll-snap-type: x mandatory;
 }
 
+// While public/js/gallery.js moves the strip itself, snapping would pull it towards an image.
+.gallery__strip--moving {
+  scroll-snap-type: none;
+}
+
 // With the arrows in place (public/js/gallery.js shows them), the scroll bar is not needed.
 .gallery:has(.gallery__arrow:not([hidden])) .gallery__strip {
   scrollbar-width: none;
@@ -593,10 +697,6 @@
 
 .preview-part {
   margin-bottom: var(--space-5);
-}
-
-.preview-card {
-  max-width: 20rem;
 }
 
 .preview-banner {

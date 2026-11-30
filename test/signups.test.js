@@ -64,7 +64,7 @@ describe('signing up and cancelling (BR-31 to BR-36, BR-43)', () => {
     const home = (await as.jona.get('/')).html;
     assert.match(home, /<span class="home-counter">1\/4/);
     const own = /id="mine-events"[\s\S]*?id="other-events"/.exec(home)[0];
-    assert.match(own, /Gönguferð<\/h3>\s*<p class="event-card__meta">11\. mars 2027, kl\. 10:00–12:00<br>Stofa 101<\/p>/);
+    assert.match(own, /Gönguferð<\/h3>\s*<p class="event-card__meta">\s*<span class="event-card__date">11\. mars 2027<\/span>\s*<span class="event-card__time">10:00–12:00<\/span>\s*<span class="event-card__place">Stofa 101<\/span>\s*<\/p>/);
   });
 
   test('BR-31: students can sign up and cancel only while the window is open', async () => {
@@ -108,16 +108,60 @@ describe('signing up and cancelling (BR-31 to BR-36, BR-43)', () => {
     assert.equal(signUp(site.db, students.jona.id, id).error, 'signups.errors.already');
   });
 
-  test('BR-32, BR-24: a restricted event takes only students of its brautir; tagged events take everyone', async () => {
-    const restricted = event({ title_is: 'Starfsbrautarferð', brautir: ['Starfsbraut', 'Íþróttabraut'], braut_restricted: 1 });
+  test('BR-32, BR-24: an event with brautir takes only students of those brautir, even from a request made by hand; one without takes everyone', async () => {
+    const restricted = event({ title_is: 'Starfsbrautarferð', brautir: ['Starfsbraut', 'Íþróttabraut'] });
+    // The pages offer these students no "Skrá"; this is the request a script or a saved form would send.
     const page = await signUpVia(as.jona, restricted);
-    assert.match(page, FAILED('Þessi viðburður er aðeins fyrir nemendur þessara brauta: Starfsbraut, Íþróttabraut\\.'));
+    assert.match(page, FAILED('Þessi viðburður er aðeins fyrir nemendur þessara brauta: Íþróttabraut, Starfsbraut\\.'));
     assert.match(await signUpVia(as.sara, restricted), FAILED('Þessi viðburður er aðeins fyrir nemendur'));
     assert.match(await signUpVia(as.pall, restricted), /Skráning tókst/);
     assert.deepEqual(signupsOf(restricted), [students.pall.id]);
 
-    const tagged = event({ title_is: 'Merktur viðburður', brautir: ['Starfsbraut'], start_time: '13:00', end_time: '14:00' });
-    assert.match(await signUpVia(as.jona, tagged), /Skráning tókst/);
+    const forEveryone = event({ title_is: 'Fyrir alla', start_time: '13:00', end_time: '14:00' });
+    assert.match(await signUpVia(as.jona, forEveryone), /Skráning tókst/);
+    assert.match(await signUpVia(as.sara, forEveryone), /Skráning tókst/);
+    assert.deepEqual(signupsOf(forEveryone), [students.jona.id, students.sara.id]);
+  });
+
+  test('BR-24: the service refuses a student of another braut and a student with no braut on its own, without the route', () => {
+    const restricted = event({ title_is: 'Starfsbrautarferð', brautir: ['Starfsbraut'] });
+    for (const student of [students.jona, students.sara]) {
+      assert.deepEqual(signUp(site.db, student.id, restricted), { error: 'signups.errors.braut', params: { brautir: 'Starfsbraut' } });
+    }
+    assert.deepEqual(signUp(site.db, students.pall.id, restricted), { ok: true });
+    assert.deepEqual(signupsOf(restricted), [students.pall.id]);
+  });
+
+  test('BR-24, BR-66: a student the event is not for still sees it, marked "Aðeins fyrir", with no "Skrá" on the card or the event page', async () => {
+    const restricted = event({ title_is: 'Starfsbrautarferð', brautir: ['Starfsbraut'] });
+    const cardOf = (html) => new RegExp(`<article class="event-card">(?:(?!</article>)[\\s\\S])*?Starfsbrautarferð[\\s\\S]*?</article>`).exec(html)?.[0];
+    for (const who of ['jona', 'sara']) {
+      const card = cardOf((await as[who].get('/')).html);
+      assert.ok(card, `${who} sees the card`);
+      assert.match(card, /<p class="event-card__brautir">Aðeins fyrir: Starfsbraut<\/p>/);
+      assert.doesNotMatch(card, /data-card-signup|value="signup"/, `${who} gets no Skrá`);
+      assert.match(card, new RegExp(`href="/events/${restricted}">Nánar`));
+      const page = await as[who].get(`/events/${restricted}`);
+      assert.equal(page.status, 200);
+      assert.match(page.html, /<section class="signup"[\s\S]*<p>Þessi viðburður er aðeins fyrir nemendur þessara brauta: Starfsbraut\.<\/p>[\s\S]*?<\/section>/);
+      assert.doesNotMatch(page.html, /value="signup"/);
+    }
+    assert.match(cardOf((await as.pall.get('/')).html), /data-card-signup[\s\S]*value="signup"/);
+    assert.match((await as.pall.get(`/events/${restricted}`)).html, /value="signup">Skrá mig</);
+    // A guest's braut is not known, so a guest is still sent to log in.
+    assert.match(cardOf((await as.guest.get('/')).html), new RegExp(`href="/login\\?next=/events/${restricted}">Skrá`));
+  });
+
+  test('BR-24, BR-37: a teacher can add a student the event is not for, who then sees "Afskrá" and can cancel', async () => {
+    const restricted = event({ title_is: 'Starfsbrautarferð', brautir: ['Starfsbraut'] });
+    const add = await as.teacher.post(`/teacher/events/${restricted}`, { action: 'add-student', student: String(students.jona.id) });
+    assert.equal(add.status, 303);
+    assert.deepEqual(signupsOf(restricted), [students.jona.id]);
+    const home = (await as.jona.get('/')).html;
+    assert.match(home, new RegExp(`action="/events/${restricted}" data-card-signup>[\\s\\S]*?value="cancel">Afskrá`));
+    assert.match((await as.jona.get(`/events/${restricted}`)).html, /value="cancel">Afskrá mig</);
+    assert.match(await signUpVia(as.jona, restricted, 'cancel'), /role="status">\s*<p>/);
+    assert.deepEqual(signupsOf(restricted), []);
   });
 
   test('BR-33: events overlap on the same day when each starts before the other ends; back-to-back is fine', async () => {

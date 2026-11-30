@@ -1,12 +1,13 @@
 <% const viewer = locals.currentUser; -%>
 <%- include('../partials/header', { pageTitle: eventText(event, 'title') }) %>
+<%# §6: "Til baka" in the top-left corner, to the front page. The preview has its own way back, so the link is here and not in the partial. -%>
+<a class="back-link" href="/"><%- include('../partials/icon', { name: 'back' }) %><%= t('events.back') %></a>
 <% if (event.status !== 'published') { -%>
 <div class="alert"><p><%= t('events.draftNotice') %></p></div>
 <% } -%>
 <%- include('../partials/flash') %>
 <%# Students and guests get the sign-up box; those who manage events have their own pages for that. -%>
 <% const signupBox = event.status === 'published' && (!viewer || viewer.role === 'student') ? { window, signup, viewer } : null; -%>
-<%- include('../partials/event-details', { event, manager, group, signupBox }) %>
-<p><a href="/"><%= t('events.backToAll') %></a></p>
+<%- include('../partials/event-details', { event, manager, group, signupBox, messages }) %>
 <script src="/js/gallery.js" defer></script>
 <%- include('../partials/footer') %>

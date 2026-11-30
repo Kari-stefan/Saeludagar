@@ -7,6 +7,7 @@ import {
 } from '../src/config.js';
 import { migrate, SCHEMA_VERSION } from '../src/db/migrate.js';
 import { dictionaries } from '../src/i18n/index.js';
+import { signUp } from '../src/services/signups.js';
 import { Browser, insertEvent, startSite, tempDatabase } from './helpers.js';
 
 let site;
@@ -180,15 +181,15 @@ describe('database (§7)', () => {
 
   test('migrate creates every table and index and sets the schema version', () => {
     assert.equal(db.pragma('user_version', { simple: true }), SCHEMA_VERSION);
-    assert.equal(SCHEMA_VERSION, 4);
+    assert.equal(SCHEMA_VERSION, 5);
     const names = (type) => db.prepare("SELECT name FROM sqlite_master WHERE type = ? AND name NOT LIKE 'sqlite_%'")
       .pluck().all(type).sort();
     assert.deepEqual(names('table'), [
-      'audit_log', 'email_outbox', 'event_brautir', 'event_coteachers', 'event_images', 'events', 'registrations',
+      'audit_log', 'email_outbox', 'event_brautir', 'event_coteachers', 'event_images', 'event_messages', 'events', 'registrations',
       'saeludagar_days', 'sessions', 'settings', 'student_courses', 'users',
     ]);
     assert.deepEqual(names('index'), [
-      'audit_at', 'email_outbox_due', 'event_images_event', 'events_status_date', 'registrations_one_event_per_course',
+      'audit_at', 'email_outbox_due', 'event_images_event', 'event_messages_event', 'events_status_date', 'registrations_one_event_per_course',
       'registrations_student', 'sessions_expires', 'sessions_user', 'users_event_manager_active', 'users_role_active',
     ]);
   });
@@ -197,6 +198,13 @@ describe('database (§7)', () => {
   // later versions changed. Returns a database at that version, without any rows.
   function databaseAt(version) {
     let sql = fs.readFileSync(new URL('../src/db/schema.sql', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    // Version 5 added the short descriptions and the event_messages table, and dropped braut_restricted.
+    const withoutMessages = sql.replace(/-- Every message sent[\s\S]*?CREATE INDEX event_messages_event[^\n]*\n/, '');
+    const withoutShort = withoutMessages.split('\n').filter((line) => !line.includes('short_description_')).join('\n');
+    const withFlag = withoutShort.replace('  capacity          INTEGER NOT NULL',
+      '  braut_restricted  INTEGER NOT NULL DEFAULT 0 CHECK (braut_restricted IN (0,1)),\n  capacity          INTEGER NOT NULL');
+    assert.ok(withoutMessages !== sql && withoutShort !== withoutMessages && withFlag !== withoutShort, 'schema.sql still has what version 5 changed');
+    sql = withFlag;
     // Version 4 added the signup_added email kind.
     const withoutSignupAdded = sql.replace(",'signup_added'", '');
     assert.ok(withoutSignupAdded !== sql, 'schema.sql still has what version 4 changed');
@@ -303,6 +311,51 @@ describe('database (§7)', () => {
       const outboxSql = (database) => database.prepare("SELECT sql FROM sqlite_master WHERE name = 'email_outbox'").pluck().get();
       assert.match(outboxSql(old.db), /'signup_added'/);
       assert.equal(migrate(old.db), SCHEMA_VERSION, 'running it again changes nothing');
+    } finally {
+      old.remove();
+    }
+  });
+
+  test('BR-20, BR-24, BR-73: migrate upgrades a version 4 database: every row is kept, the flag goes, the short descriptions are empty and event_messages is new', () => {
+    const old = databaseAt(4);
+    try {
+      const add = old.db.prepare(`INSERT INTO users (role, is_event_manager, kennitala_hmac, kennitala_enc, name, email, braut, created_at, updated_at)
+        VALUES (?, ?, ?, 'x', ?, 'profun@example.is', ?, 'nu', 'nu')`);
+      const teacher = add.run('teacher', 1, 'kennari', 'Kennari', null).lastInsertRowid;
+      const student = add.run('student', 0, 'nemandi', 'Nemandi', 'Félagsfræðibraut').lastInsertRowid;
+      const event = old.db.prepare(`INSERT INTO events (owner_id, status, title_is, description_is, host, braut_restricted, capacity,
+        event_date, start_time, end_time, location, created_at, updated_at)
+        VALUES (?, 'published', ?, 'Lýsing', 'H', ?, 10, '2027-03-11', '10:00', '12:00', 'Stofa', 'nu', 'nu')`);
+      const restricted = event.run(teacher, 'Með flaggi', 1).lastInsertRowid;
+      const tagged = event.run(teacher, 'Brautir án flaggs', 0).lastInsertRowid;
+      old.db.prepare('INSERT INTO event_brautir (event_id, braut) VALUES (?, ?)').run(restricted, 'Félagsfræðibraut');
+      old.db.prepare('INSERT INTO event_brautir (event_id, braut) VALUES (?, ?)').run(tagged, 'Listabraut');
+      old.db.prepare("INSERT INTO registrations (event_id, student_id, created_at) VALUES (?, ?, 'nu')").run(restricted, student);
+      old.db.prepare("INSERT INTO event_images (event_id, file, position) VALUES (?, 'a.png', 0)").run(tagged);
+      const tables = ['users', 'event_brautir', 'registrations', 'event_images'];
+      const rows = (table) => old.db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all();
+      const before = Object.fromEntries(tables.map((table) => [table, rows(table)]));
+      const eventsBefore = rows('events');
+
+      assert.equal(migrate(old.db), SCHEMA_VERSION);
+      assert.equal(old.db.pragma('user_version', { simple: true }), SCHEMA_VERSION);
+      for (const table of tables) assert.deepEqual(rows(table), before[table], `${table} keeps every row`);
+      // BR-24: the flag is gone; the brautir alone say who an event is for.
+      const columns = old.db.prepare("SELECT name FROM pragma_table_info('events')").pluck().all();
+      assert.ok(!columns.includes('braut_restricted'), 'braut_restricted is dropped');
+      // BR-20: every other column is kept, and the new short descriptions are NULL.
+      assert.deepEqual(rows('events'), eventsBefore.map(({ braut_restricted: _flag, ...row }) => ({
+        ...row, short_description_is: null, short_description_en: null,
+      })));
+      // BR-24: an event that had brautir without the flag is only for those brautir from now on.
+      old.db.prepare("UPDATE settings SET signup_opens_at = '2027-02-01T00:00:00Z', signup_closes_at = '2027-03-10T00:00:00Z'").run();
+      assert.equal(signUp(old.db, student, tagged, new Date('2027-03-01T12:00:00Z')).error, 'signups.errors.braut');
+      // BR-73: the table for the kept messages exists and takes a row.
+      old.db.prepare("INSERT INTO event_messages (event_id, subject, body, sent_at) VALUES (?, 'Efni', 'Texti', '2027-03-01T10:00:00Z')").run(tagged);
+      assert.equal(old.db.prepare('SELECT COUNT(*) FROM event_messages').pluck().get(), 1);
+      assert.deepEqual(shape(old.db), shape(db), 'the same tables, columns and indexes as a new database');
+      assert.equal(migrate(old.db), SCHEMA_VERSION, 'running it again changes nothing');
+      assert.equal(old.db.prepare('SELECT COUNT(*) FROM event_messages').pluck().get(), 1);
     } finally {
       old.remove();
     }

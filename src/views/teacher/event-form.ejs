@@ -1,3 +1,7 @@
+<%#
+  BR-20 to BR-28: the event form page, "Nýr viðburður" and "Breyta" without JavaScript. The same
+  addresses answer the event dialogs. The co-teachers and "Færa umsjón" are on the management page.
+-%>
 <%
   const isNew = !event;
   const token = csrfToken();
@@ -24,68 +28,6 @@
   <button type="submit" class="button"><%= t(isNew ? 'events.form.saveDraft' : 'events.form.save') %></button>
 </form>
 
-<% if (!isNew && access === 'owner') { -%>
-<section id="coteachers" aria-labelledby="coteachers-heading">
-  <h2 id="coteachers-heading"><%= t('events.coteachers.heading') %></h2>
-  <p><%= t('events.coteachers.help') %></p>
-  <% if (event.coteachers.length === 0) { -%>
-  <p><%= t('events.coteachers.none') %></p>
-  <% } else { -%>
-  <ul class="day-list">
-    <% for (const teacher of event.coteachers) { -%>
-    <li>
-      <span><%= teacher.name %></span>
-      <form class="inline-form" method="post" action="/teacher/events/<%= event.id %>">
-        <input type="hidden" name="_csrf" value="<%= token %>">
-        <input type="hidden" name="teacher" value="<%= teacher.id %>">
-        <button type="submit" class="button button--small button--secondary" name="action" value="remove-coteacher"><%= t('events.coteachers.remove') %><span class="visually-hidden">: <%= teacher.name %></span></button>
-      </form>
-    </li>
-    <% } -%>
-  </ul>
-  <% } -%>
-  <% if (candidates.length > 0) { -%>
-  <form class="form" method="post" action="/teacher/events/<%= event.id %>">
-    <input type="hidden" name="_csrf" value="<%= token %>">
-    <input type="hidden" name="action" value="add-coteacher">
-    <div class="field">
-      <label class="field__label" for="teacher"><%= t('events.coteachers.choose') %></label>
-      <select class="field__input" id="teacher" name="teacher">
-        <% for (const teacher of candidates) { -%>
-        <option value="<%= teacher.id %>"><%= teacher.name %></option>
-        <% } -%>
-      </select>
-    </div>
-    <button type="submit" class="button"><%= t('events.coteachers.add') %></button>
-  </form>
-  <% } -%>
-</section>
-<% } -%>
-<% if (!isNew && ownerChoices) { -%>
-<%# BR-72: admins only. The route checks this again. -%>
-<section id="owner" aria-labelledby="owner-heading">
-  <h2 id="owner-heading"><%= t('events.transfer.heading') %></h2>
-  <p><%= t('events.transfer.current', { name: event.owner_name }) %></p>
-  <p><%= t('events.transfer.help') %></p>
-  <% if (ownerChoices.length === 0) { -%>
-  <p><%= t('events.transfer.none') %></p>
-  <% } else { -%>
-  <form class="form" method="post" action="/teacher/events/<%= event.id %>">
-    <input type="hidden" name="_csrf" value="<%= token %>">
-    <input type="hidden" name="action" value="move-event">
-    <div class="field">
-      <label class="field__label" for="new-owner"><%= t('events.transfer.choose') %></label>
-      <select class="field__input" id="new-owner" name="owner">
-        <% for (const manager of ownerChoices) { -%>
-        <option value="<%= manager.id %>"><%= manager.name %></option>
-        <% } -%>
-      </select>
-    </div>
-    <button type="submit" class="button"><%= t('events.transfer.button') %></button>
-  </form>
-  <% } -%>
-</section>
-<% } -%>
 <script src="/js/image-preview.js" defer></script>
 <% } -%>
 <%- include('../partials/footer') %>
