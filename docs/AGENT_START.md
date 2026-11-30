@@ -290,7 +290,7 @@ Each rule has an ID that tests and section 16 refer to. In these rules, "teacher
     - The school logo in the top-left corner, linking to the front page. It is 5.5rem high on wide screens and 3.25rem on narrow ones (enlarged on 30 November 2026, RED).
     - "Sæludagar" in the centre, with `SCHOOL_NAME` under it when set.
     - Under the title, the navigation: "Heimasíða" (`/`), "Upplýsingar" (`/info`), for students "Fjarvistastig" (`/points`) and, for admins, "Stjórnendasvæði". The current page is marked with `aria-current`.
-    - In the top-right corner, in one row with even gaps: "Innskráning" for guests, or for logged-in users a status reading "Skráð inn: {name}" and "Útskráning"; then the ÍS/EN toggle; then the light/dark switch (BR-62). "Innhólf" joins them, between the login control and the language toggle, in M11.
+    - In the top-right corner, in one row with even gaps: "Innskráning" for guests or "Útskráning" for logged-in users; then the ÍS/EN toggle; then the light/dark switch (BR-62). For a logged-in user the status "Skráð inn: {name}" stands right-aligned on a line of its own above that row, so that a long name is never cut off. "Innhólf" joins the row, between the login control and the language toggle, in M11.
     - The header is as wide as the window, with the same padding at its left and right edges, so the logo and the controls sit near the corners (RED). The page content below keeps its own maximum width.
   - **Narrow screens:**
     - The logo and the title, and a menu button on the right.
