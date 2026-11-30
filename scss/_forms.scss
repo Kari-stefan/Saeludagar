@@ -26,6 +26,12 @@
   color: var(--color-muted);
 }
 
+// The "Reitir merktir * eru nauðsynlegir." line above the first field of a form.
+.form > .field__hint,
+.modal__fields > .field__hint {
+  margin-bottom: var(--space-3);
+}
+
 .field__error {
   margin: var(--space-1) 0 0;
   font-weight: 600;

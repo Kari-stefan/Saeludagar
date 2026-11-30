@@ -2,11 +2,13 @@
 // same padding at both edges. On narrow screens: the logo, the title and the menu button, with the
 // links and actions in a drawer. From 48rem: the logo in the top-left corner, the title in the
 // middle with the links under it, and the actions (log in or out, ÍS/EN, light/dark) in one row in
-// the top-right corner. From 80rem the title is centred in the window; on a window between 48rem
-// and 80rem the actions take what they need and the title is centred in the space between.
+// the top-right corner; a signed-in user's name stands right-aligned on a line of its own above
+// that row and wraps rather than being cut off. From 64rem the title is centred in the window,
+// above the links; between 48rem and 64rem there is no room for that, so the actions take what
+// they need and the title is centred in the space between.
 
 $wide: 48rem;
-$wider: 80rem;
+$wider: 64rem;
 
 .site-header {
   background: var(--color-bg);
@@ -106,25 +108,11 @@ $wider: 80rem;
   .menu {
     display: none;
   }
-
-  .user-status span {
-    max-width: 6rem;
-  }
-}
-
-@media (min-width: 64rem) {
-  .user-status span {
-    max-width: 12rem;
-  }
 }
 
 @media (min-width: $wider) {
   .site-header__inner {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  }
-
-  .user-status span {
-    max-width: none;
   }
 }
 
@@ -161,8 +149,8 @@ $wider: 80rem;
 }
 
 // Log in or out, ÍS/EN and light/dark (BR-59, BR-62). In the bar they sit in one row, vertically
-// centred with each other. A long name is cut short with an ellipsis; the whole text stays in the
-// page for screen readers.
+// centred with each other. In the bar the signed-in status is a small right-aligned line above the
+// row, and a long name wraps onto a second line.
 .header-actions {
   display: flex;
   flex-wrap: wrap;
@@ -172,7 +160,22 @@ $wider: 80rem;
 }
 
 .site-header__actions .header-actions {
-  flex-wrap: nowrap;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+// The controls in one row with even gaps. In the drawer the row does not exist: its children
+// stack in the drawer's own column.
+.header-actions__row {
+  display: contents;
+}
+
+.site-header__actions .header-actions__row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 
 .header-actions__form {
@@ -212,9 +215,26 @@ $wider: 80rem;
 
   span {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+.site-header__actions .user-status {
+  // On a line of its own above the row. It is as wide as the row and no wider (width 0 with a
+  // minimum of 100%), so a long name wraps and never widens the row. The tick is part of the
+  // text line, so it stays next to "Skráð inn" when the name wraps.
+  display: block;
+  width: 0;
+  min-width: 100%;
+  font-size: 0.875rem;
+  text-align: right;
+
+  .icon {
+    display: inline-block;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-right: var(--space-1);
+    vertical-align: -0.2em;
   }
 }
 
@@ -342,12 +362,6 @@ $wider: 80rem;
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-3);
-
-  .user-status span {
-    overflow: visible;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
 
   .button,
   .switch {

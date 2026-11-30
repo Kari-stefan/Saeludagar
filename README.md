@@ -58,7 +58,7 @@ Follow **[docs/run.md](docs/run.md)**. It covers what you need, the first-time s
 
 ## Accessibility and browser checks
 
-AGENT_START.md section 13 (milestone 8) asks for a keyboard-only walkthrough of the student, teacher and admin flows, and for checks in Chrome, Firefox and Safari. Only the Chromium part is done. **Firefox and Safari have not been checked yet.** The checklist at the end of this section is for a person to run.
+AGENT_START.md section 13 (milestone 8) asks for a keyboard-only walkthrough of the student, teacher and admin flows, and for checks in Chrome, Firefox and Safari. Only the Chromium part is done (the milestone 10 check is below). **Firefox and Safari have not been checked yet.** The checklist at the end of this section is for a person to run.
 
 ### What was done
 
@@ -75,6 +75,21 @@ On 20 November 2026, in Chromium 157.0.8103.78 (through Playwright), driven by s
 - Tap targets of at least 44 px on the attendance list.
 - The core flows with JavaScript turned off.
 - No console errors and no Content-Security-Policy violations.
+
+### Milestone 10 check
+
+On 30 November 2026, in Chromium (through Playwright), driven by scripts against a throwaway site and database. Firefox and Safari were not part of it.
+
+- Every page at 390, 768 and 1280 px, in light and dark mode: no console errors and no sideways scrolling.
+- The front page's live search.
+- "Skrá" and "Afskrá" on a card, without reloading the page.
+- The event dialog: zooming in and out, and with reduced motion on.
+- "Breyta" in the dialog on the management page.
+- The image arrows going round (also from the last image to the first and back) by mouse, keyboard and touch.
+- The accordion on "Upplýsingar", by mouse and by keyboard.
+- Keyboard focus on the front page, the event page, the management page and "Upplýsingar".
+- The same pages with JavaScript turned off.
+- The header at 768, 1024 and 1280 px with a long name ("Aðalheiður Sigurbjörg Guðmundsdóttir"): the whole name is shown on its own line above the buttons, and nothing overlaps.
 
 ### Keyboard-only walkthroughs
 
@@ -122,6 +137,8 @@ Run it in Firefox and in Safari, on a desktop and in each browser's responsive o
 - [ ] The image gallery's arrows, which go round the way they point (also from the last image to the first and back), and its sideways scrolling.
 - [ ] The file field with several images, with a preview of each and a working remove button.
 - [ ] Copying the participants' emails to the clipboard.
+- [ ] Milestone 10: the image arrows in Safari. The script falls back to a pause in scrolling when the browser has no `scrollend` event, so check that an arrow press and a swipe both end on a whole image.
+- [ ] Milestone 10: the event dialog zooms in and out, and the live search, the accordion on "Upplýsingar" and the footer look and work as in Chromium.
 - [ ] The attendance checklist on a phone: ticking and the tap targets.
 - [ ] Printing the participant list (print preview).
 - [ ] Light and dark mode, including the placeholder text in the search field.
