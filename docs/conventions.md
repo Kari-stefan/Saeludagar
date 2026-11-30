@@ -57,7 +57,7 @@ There is no linter, formatter, type checker or coverage tool in this repository.
 
 - Escape all data with `<%= %>`. Use `<%- %>` only to include your own partials: every use under `src/views/` is an `include(...)`. Reason: AGENT_START §9 item 5.
 - Start a view with `<%- include('../partials/header', { pageTitle: t('pages.points') }) %>` and end it with `<%- include('../partials/footer') %>`. Put a `<%# ... -%>` comment at the top saying what the page is and which rule it serves. Use the field partial `src/views/partials/field.ejs` for labelled inputs and `form-errors.ejs` plus `flash.ejs` for messages.
-- Views get `t`, `lang`, `formatDate`, `formatDateTime`, `formatFee`, `eventText`, `currentUser`, `csrfToken`, `existingCsrfToken` and `takeFlash` from middleware (`applyLanguage` in `src/middleware/language.js`), not from the route. A route passes only page data: `res.render('student/points', { points })`. The view path has no extension and is relative to `src/views/`.
+- Views get `t`, `lang`, `formatDate`, `formatDateTime`, `formatDays` (the Sæludagar days as ranges, §11), `formatFee`, `eventText`, `currentUser`, `csrfToken`, `existingCsrfToken` and `takeFlash` from middleware (`applyLanguage` in `src/middleware/language.js`), not from the route. A route passes only page data: `res.render('student/points', { points })`. The view path has no extension and is relative to `src/views/`.
 - Put the CSRF field in every form that changes state:
 
 ```html
@@ -81,10 +81,12 @@ There is no linter, formatter, type checker or coverage tool in this repository.
 
 ## Styles
 
-- Write SCSS in `scss/`. `scss/main.scss` is only a list of `@use` lines. Each partial holds one area: `_tokens.scss` (custom properties), `_base.scss` (element defaults), `_layout.scss` (header, footer, drawer), `_forms.scss` (forms, buttons, messages), `_tables.scss`, `_events.scss` (front page, cards, event pages), `_pages.scss` (login and info pages), `_teacher.scss` (attendance, print list).
+- Write SCSS in `scss/`. `scss/main.scss` is only a list of `@use` lines. Each partial holds one area: `_tokens.scss` (custom properties), `_base.scss` (element defaults), `_layout.scss` (header, footer, drawer), `_forms.scss` (forms, buttons, messages, and the shared `.panel` and `.back-link`), `_tables.scss`, `_events.scss` (front page, cards, event pages), `_pages.scss` (login and info pages), `_teacher.scss` (attendance, print list).
 - Take every colour from a token: `var(--color-primary)`. Hex and `rgb()` values appear only in `scss/_tokens.scss`. No test enforces this; keep it by hand. Reason: both modes get the same tokens.
 - Light and dark mode: `:root` takes the light tokens and `:root[data-theme="dark"]` the dark ones (mixins `light` and `dark` in `scss/_tokens.scss`). The site does not follow `prefers-color-scheme`. Add a new colour to both mixins.
-- Use `rem` for sizes and spacing, `var(--space-1)` to `var(--space-5)` for gaps, and `px` for borders, radii and `--tap-target` (44px). Write mobile first with `min-width` queries in `rem` (22.5, 30, 36, 40, 48, 56, 72). Name classes in BEM style (`points__counter`, `button--small`).
+- Use `rem` for sizes and spacing, `var(--space-1)` to `var(--space-6)` for gaps, and `px` for borders, radii and `--tap-target` (44px). Write mobile first with `min-width` queries in `rem` (22.5, 30, 36, 40, 48, 56, 72). Name classes in BEM style (`points__counter`, `button--small`).
+- `.panel` (with `.panel__title` for its heading) in `scss/_forms.scss` is a box any page can use, with the look of the event page's `.event-box`; `--radius-panel` (24px) in `_tokens.scss` is there for a larger corner.
+- `.back-link` in `scss/_forms.scss` is the "Til baka" link with an arrow (`partials/icon`, `back`), for any page; `src/views/public/login.ejs` shows its markup.
 - Rebuild with `npm run build:css` after a change (compressed, no source map). `npm run watch:css` rebuilds on every save without those flags. See [run.md](run.md).
 
 ## Database changes
