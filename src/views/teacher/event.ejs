@@ -1,167 +1,281 @@
-<% const token = csrfToken(); -%>
+<%#
+  §6: managing one event, for its owner, its co-teachers and admins. "Til baka", then the event's
+  facts in a box, then a box each for the participants (BR-37) and their event-day tools (BR-38,
+  BR-50, BR-51), the emails, adding a student, the co-teachers (owner or admin), "Færa umsjón"
+  (admins only, BR-72) and deleting (owner or admin, BR-29). "Breyta" opens the event dialog with
+  the event's values (public/js/event-dialog.js); without JavaScript, or without Sæludagar days,
+  it goes to the edit page. The route checks every action again.
+-%>
+<% const token = csrfToken(); const editInDialog = days.length > 0; -%>
 <%- include('../partials/header', { pageTitle: `${t('pages.eventManage')}: ${eventText(event, 'title')}` }) %>
-<p class="eyebrow"><%= t('pages.eventManage') %></p>
-<h1><%= eventText(event, 'title') %></h1>
+<a class="back-link" href="/#managed-events"><%- include('../partials/icon', { name: 'back' }) %><%= t('events.back') %></a>
 <%- include('../partials/flash') %>
 
-<dl class="facts">
-  <dt><%= t('events.status') %></dt>
-  <dd><%= t(`events.statusName.${event.status}`) %></dd>
-  <dt><%= t('events.when') %></dt>
-  <dd><%= formatDate(event.event_date) %>, <%= formatTimeRange(event.start_time, event.end_time) %></dd>
-  <dt><%= t('events.where') %></dt>
-  <dd><%= event.location %></dd>
-  <dt><%= t('events.places') %></dt>
-  <dd><%= t('events.signups', { count: event.signups, capacity: event.capacity }) %></dd>
-  <dt><%= t('events.owner') %></dt>
-  <dd><%= event.owner_name %></dd>
-  <dt><%= t('events.coteachers.heading') %></dt>
-  <dd><%= event.coteachers.length > 0 ? event.coteachers.map((teacher) => teacher.name).join(', ') : t('events.coteachers.none') %></dd>
-</dl>
-
-<div class="button-row">
-  <a class="button button--secondary" href="/teacher/events/<%= event.id %>/edit"><%= t('events.edit') %></a>
-  <a class="button button--secondary" href="/teacher/events/<%= event.id %>/preview"><%= t('events.preview.link') %></a>
+<div class="manage">
+<section class="panel manage__summary">
+  <div class="manage__title">
+    <div>
+      <p class="eyebrow"><%= t('pages.eventManage') %></p>
+      <h1><%= eventText(event, 'title') %></h1>
+    </div>
+    <p class="badge manage__status<% if (event.status === 'published') { %> badge--done<% } %>"><span class="visually-hidden"><%= t('events.status') %>: </span><%= t(`events.statusName.${event.status}`) %></p>
+  </div>
+  <dl class="manage__facts">
+    <div class="manage__fact">
+      <dt><%= t('events.when') %></dt>
+      <dd><%= formatDate(event.event_date) %>, <%= formatTimeRange(event.start_time, event.end_time) %></dd>
+    </div>
+    <div class="manage__fact">
+      <dt><%= t('events.where') %></dt>
+      <dd><%= event.location %></dd>
+    </div>
+    <div class="manage__fact">
+      <dt><%= t('events.places') %></dt>
+      <dd><%= t('events.signups', { count: event.signups, capacity: event.capacity }) %></dd>
+    </div>
+    <div class="manage__fact">
+      <dt><%= t('events.owner') %></dt>
+      <dd><%= event.owner_name %></dd>
+    </div>
+    <div class="manage__fact">
+      <dt><%= t('events.coteachers.heading') %></dt>
+      <dd><%= event.coteachers.length > 0 ? event.coteachers.map((teacher) => teacher.name).join(', ') : t('events.coteachers.none') %></dd>
+    </div>
+  </dl>
+  <div class="button-row">
+    <a class="button button--secondary" href="/teacher/events/<%= event.id %>/edit"<% if (editInDialog) { %> data-open-event-dialog="edit"<% } %>><%= t('events.edit') %></a>
+    <a class="button button--secondary" href="/teacher/events/<%= event.id %>/preview"><%= t('events.preview.link') %></a>
+    <% if (event.status === 'draft') { -%>
+    <form method="post" action="/teacher/events/<%= event.id %>">
+      <input type="hidden" name="_csrf" value="<%= token %>">
+      <button type="submit" class="button" name="action" value="publish"><%= t('events.publish') %></button>
+    </form>
+    <% } -%>
+  </div>
   <% if (event.status === 'draft') { -%>
-  <form method="post" action="/teacher/events/<%= event.id %>">
-    <input type="hidden" name="_csrf" value="<%= token %>">
-    <button type="submit" class="button" name="action" value="publish"><%= t('events.publish') %></button>
-  </form>
+  <p class="field__hint"><%= t('events.draftHelp') %></p>
   <% } -%>
-</div>
-<% if (event.status === 'draft') { -%>
-<p><%= t('events.draftHelp') %></p>
-<% } -%>
+</section>
 
-<h2><%= t('events.participants.heading') %></h2>
-<p><%= t('events.participants.count', { count: participants.length, capacity: event.capacity }) %></p>
-<%# BR-38, BR-50, BR-51: the event-day tools. -%>
-<div class="button-row">
-  <a class="button" href="/teacher/events/<%= event.id %>/attendance"><%= t('events.participants.links.attendance') %></a>
-  <a class="button button--secondary" href="/teacher/events/<%= event.id %>/message"><%= t('events.participants.links.message') %></a>
-  <a class="button button--secondary" href="/teacher/events/<%= event.id %>/print"><%= t('events.participants.links.print') %></a>
-  <% if (participants.length > 0) { -%>
-  <a class="button button--secondary" href="#emails"><%= t('events.participants.links.emails') %></a>
-  <% } -%>
-</div>
-<div class="table-wrap">
-  <table class="table">
-    <thead>
-      <tr>
-        <th scope="col"><%= t('events.participants.name') %></th>
-        <th scope="col"><%= t('events.participants.braut') %></th>
-        <th scope="col"><%= t('events.participants.email') %></th>
-        <th scope="col"><%= t('signups.attendance') %></th>
-        <th scope="col"><span class="visually-hidden"><%= t('events.participants.actions') %></span></th>
-      </tr>
-    </thead>
-    <tbody>
-      <% for (const student of participants) { -%>
-      <tr>
-        <td><%= student.name %></td>
-        <td><%= student.braut || '—' %></td>
-        <td><a href="mailto:<%= student.email %>"><%= student.email %></a></td>
-        <td><%= student.attended ? t('signups.attendedYes') : t('signups.attendedNo') %></td>
-        <td>
-          <% if (!student.attended) { -%>
-          <form method="post" action="/teacher/events/<%= event.id %>" class="table__actions">
-            <input type="hidden" name="_csrf" value="<%= token %>">
-            <input type="hidden" name="action" value="remove-student">
-            <input type="hidden" name="student" value="<%= student.id %>">
-            <button type="submit" class="button button--small button--secondary"><%= t('events.participants.remove') %><span class="visually-hidden">: <%= student.name %></span></button>
-          </form>
-          <% } else { -%>
-          <span class="field__hint"><%= t('events.participants.removeBlocked') %></span>
-          <% } -%>
-        </td>
-      </tr>
-      <% } -%>
-      <% if (participants.length === 0) { -%>
-      <tr>
-        <td colspan="5"><%= t('events.participants.none') %></td>
-      </tr>
-      <% } -%>
-    </tbody>
-  </table>
-</div>
+<section class="panel manage__wide" id="participants" aria-labelledby="participants-heading">
+  <h2 class="panel__title" id="participants-heading"><%= t('events.participants.heading') %></h2>
+  <p class="manage__count"><%= t('events.participants.count', { count: participants.length, capacity: event.capacity }) %></p>
+  <%# BR-38, BR-50, BR-51: the event-day tools. -%>
+  <div class="button-row">
+    <a class="button" href="/teacher/events/<%= event.id %>/attendance"><%= t('events.participants.links.attendance') %></a>
+    <a class="button button--secondary" href="/teacher/events/<%= event.id %>/message"><%= t('events.participants.links.message') %></a>
+    <a class="button button--secondary" href="/teacher/events/<%= event.id %>/print"><%= t('events.participants.links.print') %></a>
+    <% if (participants.length > 0) { -%>
+    <a class="button button--secondary" href="#emails"><%= t('events.participants.links.emails') %></a>
+    <% } -%>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col"><%= t('events.participants.name') %></th>
+          <th scope="col"><%= t('events.participants.braut') %></th>
+          <th scope="col"><%= t('events.participants.email') %></th>
+          <th scope="col"><%= t('signups.attendance') %></th>
+          <th scope="col"><span class="visually-hidden"><%= t('events.participants.actions') %></span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% for (const student of participants) { -%>
+        <tr>
+          <td><%= student.name %></td>
+          <td><%= student.braut || '—' %></td>
+          <td><a href="mailto:<%= student.email %>"><%= student.email %></a></td>
+          <td><%= student.attended ? t('signups.attendedYes') : t('signups.attendedNo') %></td>
+          <td>
+            <% if (!student.attended) { -%>
+            <form method="post" action="/teacher/events/<%= event.id %>" class="table__actions">
+              <input type="hidden" name="_csrf" value="<%= token %>">
+              <input type="hidden" name="action" value="remove-student">
+              <input type="hidden" name="student" value="<%= student.id %>">
+              <button type="submit" class="button button--small button--secondary"><%= t('events.participants.remove') %><span class="visually-hidden">: <%= student.name %></span></button>
+            </form>
+            <% } else { -%>
+            <span class="field__hint"><%= t('events.participants.removeBlocked') %></span>
+            <% } -%>
+          </td>
+        </tr>
+        <% } -%>
+        <% if (participants.length === 0) { -%>
+        <tr>
+          <td colspan="5"><%= t('events.participants.none') %></td>
+        </tr>
+        <% } -%>
+      </tbody>
+    </table>
+  </div>
+</section>
 
 <% if (participants.length > 0) { -%>
 <%# BR-50: every participant's email, to paste into BCC. The copy button needs JavaScript, so it starts hidden. -%>
-<h3 id="emails"><%= t('events.participants.emailsHeading') %></h3>
-<p class="field__hint" id="emails-hint"><%= t('events.participants.emailsHelp') %></p>
-<label class="visually-hidden" for="emails-list"><%= t('events.participants.emailsHeading') %></label>
-<textarea class="field__input copy-box" id="emails-list" rows="3" readonly aria-describedby="emails-hint"><%= participants.filter((student) => student.active).map((student) => student.email).join("; ") %></textarea>
-<p class="copy-row">
-  <button type="button" class="button button--secondary" data-copy="emails-list" data-copied="<%= t('events.participants.copied') %>" data-failed="<%= t('events.participants.copyFailed') %>" hidden><%= t('events.participants.copy') %></button>
-  <span class="copy-row__status" role="status" data-copy-status="emails-list"></span>
-</p>
-<script src="/js/copy-emails.js" defer></script>
+<section class="panel" id="emails" aria-labelledby="emails-heading">
+  <h2 class="panel__title" id="emails-heading"><%= t('events.participants.emailsHeading') %></h2>
+  <p class="field__hint" id="emails-hint"><%= t('events.participants.emailsHelp') %></p>
+  <label class="visually-hidden" for="emails-list"><%= t('events.participants.emailsHeading') %></label>
+  <textarea class="field__input copy-box" id="emails-list" rows="3" readonly aria-describedby="emails-hint"><%= participants.filter((student) => student.active).map((student) => student.email).join("; ") %></textarea>
+  <p class="copy-row">
+    <button type="button" class="button button--secondary" data-copy="emails-list" data-copied="<%= t('events.participants.copied') %>" data-failed="<%= t('events.participants.copyFailed') %>" hidden><%= t('events.participants.copy') %></button>
+    <span class="copy-row__status" role="status" data-copy-status="emails-list"></span>
+  </p>
+  <script src="/js/copy-emails.js" defer></script>
+</section>
 <% } -%>
 
-<h2><%= t('events.participants.add') %></h2>
-<% if (event.status !== 'published') { -%>
-<p><%= t('events.participants.draftNote') %></p>
-<% } else { -%>
-<form class="form" method="get" action="/teacher/events/<%= event.id %>">
-  <div class="field">
-    <label class="field__label" for="student-search"><%= t('events.participants.searchLabel') %></label>
-    <input class="field__input" id="student-search" name="search" type="search" maxlength="100" value="<%= studentSearch %>">
+<section class="panel" id="add-student" aria-labelledby="add-student-heading">
+  <h2 class="panel__title" id="add-student-heading"><%= t('events.participants.add') %></h2>
+  <% if (event.status !== 'published') { -%>
+  <p><%= t('events.participants.draftNote') %></p>
+  <% } else { -%>
+  <form class="manage__search" method="get" action="/teacher/events/<%= event.id %>">
+    <div class="field">
+      <label class="field__label" for="student-search"><%= t('events.participants.searchLabel') %></label>
+      <input class="field__input" id="student-search" name="search" type="search" maxlength="100" value="<%= studentSearch %>">
+    </div>
+    <button type="submit" class="button"><%= t('events.participants.search') %></button>
+  </form>
+  <% if (studentSearch) { -%>
+  <h3><%= t('events.participants.results') %></h3>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col"><%= t('events.participants.name') %></th>
+          <th scope="col"><%= t('events.participants.braut') %></th>
+          <th scope="col"><span class="visually-hidden"><%= t('events.participants.actions') %></span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% for (const student of studentResults) { -%>
+        <tr>
+          <td><%= student.name %><% if (student.email) { %> (<%= student.email %>)<% } %></td>
+          <td><%= student.braut || '—' %></td>
+          <td>
+            <form method="post" action="/teacher/events/<%= event.id %>" class="table__actions">
+              <input type="hidden" name="_csrf" value="<%= token %>">
+              <input type="hidden" name="action" value="add-student">
+              <input type="hidden" name="student" value="<%= student.id %>">
+              <input type="hidden" name="search" value="<%= studentSearch %>">
+              <button type="submit" class="button button--small"><%= t('events.participants.addStudent') %><span class="visually-hidden">: <%= student.name %><% if (student.email) { %> (<%= student.email %>)<% } %></span></button>
+            </form>
+          </td>
+        </tr>
+        <% } -%>
+        <% if (studentResults.length === 0) { -%>
+        <tr>
+          <td colspan="3"><%= t('events.participants.noResults') %></td>
+        </tr>
+        <% } -%>
+      </tbody>
+    </table>
   </div>
-  <button type="submit" class="button"><%= t('events.participants.search') %></button>
-</form>
-<% if (studentSearch) { -%>
-<h3><%= t('events.participants.results') %></h3>
-<div class="table-wrap">
-  <table class="table">
-    <thead>
-      <tr>
-        <th scope="col"><%= t('events.participants.name') %></th>
-        <th scope="col"><%= t('events.participants.braut') %></th>
-        <th scope="col"><span class="visually-hidden"><%= t('events.participants.actions') %></span></th>
-      </tr>
-    </thead>
-    <tbody>
-      <% for (const student of studentResults) { -%>
-      <tr>
-        <td><%= student.name %><% if (student.email) { %> (<%= student.email %>)<% } %></td>
-        <td><%= student.braut || '—' %></td>
-        <td>
-          <form method="post" action="/teacher/events/<%= event.id %>" class="table__actions">
-            <input type="hidden" name="_csrf" value="<%= token %>">
-            <input type="hidden" name="action" value="add-student">
-            <input type="hidden" name="student" value="<%= student.id %>">
-            <input type="hidden" name="search" value="<%= studentSearch %>">
-            <button type="submit" class="button button--small"><%= t('events.participants.addStudent') %><span class="visually-hidden">: <%= student.name %><% if (student.email) { %> (<%= student.email %>)<% } %></span></button>
-          </form>
-        </td>
-      </tr>
-      <% } -%>
-      <% if (studentResults.length === 0) { -%>
-      <tr>
-        <td colspan="3"><%= t('events.participants.noResults') %></td>
-      </tr>
-      <% } -%>
-    </tbody>
-  </table>
-</div>
+  <% } -%>
+  <% } -%>
+</section>
+
+<% if (access === 'owner') { -%>
+<%# §6: co-teachers, for the owner or an admin. The route checks this again. -%>
+<section id="coteachers" class="panel" aria-labelledby="coteachers-heading">
+  <h2 class="panel__title" id="coteachers-heading"><%= t('events.coteachers.heading') %></h2>
+  <p><%= t('events.coteachers.help') %></p>
+  <% if (event.coteachers.length === 0) { -%>
+  <p><%= t('events.coteachers.none') %></p>
+  <% } else { -%>
+  <ul class="day-list">
+    <% for (const teacher of event.coteachers) { -%>
+    <li>
+      <span><%= teacher.name %></span>
+      <form class="inline-form" method="post" action="/teacher/events/<%= event.id %>">
+        <input type="hidden" name="_csrf" value="<%= token %>">
+        <input type="hidden" name="teacher" value="<%= teacher.id %>">
+        <button type="submit" class="button button--small button--secondary" name="action" value="remove-coteacher"><%= t('events.coteachers.remove') %><span class="visually-hidden">: <%= teacher.name %></span></button>
+      </form>
+    </li>
+    <% } -%>
+  </ul>
+  <% } -%>
+  <% if (candidates.length > 0) { -%>
+  <form class="manage__search" method="post" action="/teacher/events/<%= event.id %>">
+    <input type="hidden" name="_csrf" value="<%= token %>">
+    <input type="hidden" name="action" value="add-coteacher">
+    <div class="field">
+      <label class="field__label" for="teacher"><%= t('events.coteachers.choose') %></label>
+      <select class="field__input" id="teacher" name="teacher">
+        <% for (const teacher of candidates) { -%>
+        <option value="<%= teacher.id %>"><%= teacher.name %></option>
+        <% } -%>
+      </select>
+    </div>
+    <button type="submit" class="button"><%= t('events.coteachers.add') %></button>
+  </form>
+  <% } -%>
+</section>
 <% } -%>
+
+<% if (ownerChoices) { -%>
+<%# BR-72: admins only. The route checks this again. -%>
+<section id="owner" class="panel" aria-labelledby="owner-heading">
+  <h2 class="panel__title" id="owner-heading"><%= t('events.transfer.heading') %></h2>
+  <p><%= t('events.transfer.current', { name: event.owner_name }) %></p>
+  <p class="field__hint"><%= t('events.transfer.help') %></p>
+  <% if (ownerChoices.length === 0) { -%>
+  <p><%= t('events.transfer.none') %></p>
+  <% } else { -%>
+  <form class="manage__search" method="post" action="/teacher/events/<%= event.id %>">
+    <input type="hidden" name="_csrf" value="<%= token %>">
+    <input type="hidden" name="action" value="move-event">
+    <div class="field">
+      <label class="field__label" for="new-owner"><%= t('events.transfer.choose') %></label>
+      <select class="field__input" id="new-owner" name="owner">
+        <% for (const manager of ownerChoices) { -%>
+        <option value="<%= manager.id %>"><%= manager.name %></option>
+        <% } -%>
+      </select>
+    </div>
+    <button type="submit" class="button"><%= t('events.transfer.button') %></button>
+  </form>
+  <% } -%>
+</section>
 <% } -%>
 
 <% if (access === 'owner') { -%>
-<h2><%= t('events.delete.heading') %></h2>
-<% if (event.attended > 0) { -%>
-<p><%= t('events.delete.blocked') %></p>
-<button type="button" class="button button--secondary" disabled><%= t('events.delete.button') %></button>
-<% } else { -%>
-<p><%= t('events.delete.help', { count: event.signups }) %></p>
-<form class="form" method="post" action="/teacher/events/<%= event.id %>">
-  <input type="hidden" name="_csrf" value="<%= token %>">
-  <input type="hidden" name="action" value="delete">
-  <div class="field">
-    <label class="checkbox"><input type="checkbox" name="confirm" value="1" required> <%= t('events.delete.confirm') %></label>
-  </div>
-  <button type="submit" class="button button--danger"><%= t('events.delete.button') %></button>
-</form>
+<%# BR-29: the owner or an admin, and not once attendance is marked. -%>
+<section class="panel panel--danger" id="delete" aria-labelledby="delete-heading">
+  <h2 class="panel__title" id="delete-heading"><%= t('events.delete.heading') %></h2>
+  <% if (event.attended > 0) { -%>
+  <p><%= t('events.delete.blocked') %></p>
+  <button type="button" class="button button--secondary" disabled><%= t('events.delete.button') %></button>
+  <% } else { -%>
+  <p><%= t('events.delete.help', { count: event.signups }) %></p>
+  <form method="post" action="/teacher/events/<%= event.id %>">
+    <input type="hidden" name="_csrf" value="<%= token %>">
+    <input type="hidden" name="action" value="delete">
+    <div class="field">
+      <label class="checkbox"><input type="checkbox" name="confirm" value="1" required> <%= t('events.delete.confirm') %></label>
+    </div>
+    <button type="submit" class="button button--danger"><%= t('events.delete.button') %></button>
+  </form>
+  <% } -%>
+</section>
 <% } -%>
+</div>
+
+<% if (editInDialog) { -%>
+<%- include('../partials/event-dialog', { eventDialog: {
+  kind: 'edit',
+  id: 'edit-event-dialog',
+  title: t('pages.eventEdit'),
+  action: `/teacher/events/${event.id}/edit`,
+  values: event,
+  images: event.images,
+  saveLabel: t('events.form.save'),
+  afterSave: '',
+} }) %>
+<script src="/js/image-preview.js" defer></script>
+<script src="/js/event-dialog.js" defer></script>
 <% } -%>
 <%- include('../partials/footer') %>

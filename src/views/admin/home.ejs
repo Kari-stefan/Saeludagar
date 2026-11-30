@@ -1,32 +1,32 @@
+<%#
+  §6 "Stjórnendasvæði": a bento grid with one card for each admin page. Each card is one link. The
+  "Senda kóða" card also shows the email queue's two numbers. The dates are on "Upplýsingar".
+-%>
 <%- include('../partials/header', { pageTitle: t('pages.adminHome') }) %>
 <h1><%= t('pages.adminHome') %></h1>
 
-<h2><%= t('admin.home.datesHeading') %></h2>
-<dl class="facts">
-  <dt><%= t('admin.settings.daysHeading') %></dt>
-  <dd><%= settings.days.length > 0 ? formatDays(settings.days) : t('admin.settings.notSet') %></dd>
-  <% for (const name of ['signupOpens', 'signupCloses', 'choiceDeadline']) { -%>
-  <dt><%= t(`admin.settings.${name}`) %></dt>
-  <dd><%= settings[name] ? formatDateTime(settings[name]) : t('admin.settings.notSet') %></dd>
+<%
+  const cards = [
+    ['settings', '/admin/settings', 'settings', 'settings'],
+    ['import', '/admin/import', 'import', 'upload'],
+    ['codes', '/admin/codes', 'codes', 'key'],
+    ['teachers', '/admin/teachers', 'teachers', 'users'],
+    ['events', '/admin/events', 'adminEvents', 'calendar'],
+    ['export', '/admin/export', 'export', 'download'],
+    ['purge', '/admin/purge', 'purge', 'trash'],
+    ['audit', '/admin/audit', 'audit', 'list'],
+  ];
+-%>
+<ul class="bento">
+  <% for (const [name, path, title, icon] of cards) { -%>
+  <li class="bento__item bento__item--<%= name %>"><a class="bento__card" href="<%= path %>">
+    <span class="bento__icon"><%- include('../partials/icon', { name: icon }) %></span>
+    <span class="bento__title"><%= t(`pages.${title}`) %></span>
+    <span class="bento__text"><%= t(`admin.home.cards.${name}`) %></span>
+    <% if (name === 'codes') { -%>
+    <span class="bento__meta"><span><%= t('admin.home.queued', { count: outbox.queued }) %></span><span><%= t('admin.home.failed', { count: outbox.failed }) %></span></span>
+    <% } -%>
+  </a></li>
   <% } -%>
-</dl>
-<p><a href="/admin/settings"><%= t('admin.home.changeDates') %></a></p>
-
-<h2><%= t('admin.home.outboxHeading') %></h2>
-<ul class="stats">
-  <li><%= t('admin.home.queued', { count: outbox.queued }) %></li>
-  <li><%= t('admin.home.failed', { count: outbox.failed }) %></li>
-</ul>
-
-<h2><%= t('admin.home.pagesHeading') %></h2>
-<ul class="link-list">
-  <li><a href="/admin/settings"><%= t('pages.settings') %></a></li>
-  <li><a href="/admin/import"><%= t('pages.import') %></a></li>
-  <li><a href="/admin/codes"><%= t('pages.codes') %></a></li>
-  <li><a href="/admin/teachers"><%= t('pages.teachers') %></a></li>
-  <li><a href="/admin/events"><%= t('pages.adminEvents') %></a></li>
-  <li><a href="/admin/export"><%= t('pages.export') %></a></li>
-  <li><a href="/admin/purge"><%= t('pages.purge') %></a></li>
-  <li><a href="/admin/audit"><%= t('pages.audit') %></a></li>
 </ul>
 <%- include('../partials/footer') %>

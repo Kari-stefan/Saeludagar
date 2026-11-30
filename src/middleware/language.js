@@ -1,5 +1,5 @@
 import {
-  DEFAULT_LANGUAGE, eventText, formatDate, formatDateTime, formatDays, formatFee, formatTimeRange, LANGUAGES, translator,
+  DEFAULT_LANGUAGE, eventText, formatDate, formatDateTime, formatDays, formatFee, formatTimeRange, formatTimes, LANGUAGES, translator,
 } from '../i18n/index.js';
 
 export const THEMES = ['light', 'dark'];
@@ -13,6 +13,7 @@ export function applyLanguage(req, res, lang) {
   res.locals.formatDays = (days) => formatDays(lang, days);
   res.locals.formatDateTime = (iso) => formatDateTime(lang, iso);
   res.locals.formatTimeRange = (start, end) => formatTimeRange(lang, start, end);
+  res.locals.formatTimes = (start, end) => formatTimes(lang, start, end);
   res.locals.formatFee = (isk) => formatFee(lang, isk);
   res.locals.eventText = (event, field) => eventText(lang, event, field);
   res.locals.siteTitle = schoolName ? `${t('site.name')} – ${schoolName}` : t('site.name');

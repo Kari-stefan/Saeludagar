@@ -64,7 +64,7 @@ describe('signing up and cancelling (BR-31 to BR-36, BR-43)', () => {
     const home = (await as.jona.get('/')).html;
     assert.match(home, /<span class="home-counter">1\/4/);
     const own = /id="mine-events"[\s\S]*?id="other-events"/.exec(home)[0];
-    assert.match(own, /Gönguferð<\/h3>\s*<p class="event-card__meta">11\. mars 2027, kl\. 10:00–12:00<br>Stofa 101<\/p>/);
+    assert.match(own, /Gönguferð<\/h3>\s*<p class="event-card__meta">\s*<span class="event-card__date">11\. mars 2027<\/span>\s*<span class="event-card__time">10:00–12:00<\/span>\s*<span class="event-card__place">Stofa 101<\/span>\s*<\/p>/);
   });
 
   test('BR-31: students can sign up and cancel only while the window is open', async () => {

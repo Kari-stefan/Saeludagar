@@ -91,7 +91,8 @@ describe('privacy (BR-57, BR-19)', () => {
 
 describe('the privacy notice (BR-58)', () => {
   const MAILTO = /href="mailto:([^"]*)"/g;
-  const mailtos = (html) => [...html.matchAll(MAILTO)].map((m) => m[1]);
+  // The addresses in the page itself; the footer's contact address (BR-58) is tested apart.
+  const mailtos = (html) => [...html.replace(/<footer[\s\S]*<\/footer>/, '').matchAll(MAILTO)].map((m) => m[1]);
   const english = async (site) => {
     const browser = site.browser();
     await browser.post('/language', { lang: 'en', returnTo: '/' });
@@ -185,17 +186,53 @@ describe('the privacy notice (BR-58)', () => {
     }
   });
 
-  test('BR-58: /info shows the contact address and a link to /privacy, and the old placeholder is gone', async () => {
+  test('BR-58: the footer of every page shows the contact address under "Hafðu samband", and "Upplýsingar" no longer does', async () => {
     const site = await startSite();
     try {
+      const student = await site.addUser({ role: 'student' });
+      const loggedIn = site.browser();
+      await loggedIn.login(student.kennitala, student.code);
+      const contact = /<footer class="site-footer">[\s\S]*<p class="site-footer__heading">Hafðu samband<\/p>\s*<p>Netfang: <a href="mailto:sambandi@example\.is">sambandi@example\.is<\/a><\/p>[\s\S]*<\/footer>/;
+      for (const [who, path] of [[site.browser(), '/'], [site.browser(), '/info'], [site.browser(), '/login'], [site.browser(), '/no-such-page'], [loggedIn, '/']]) {
+        assert.match((await who.get(path)).html, contact, path);
+      }
       const is = (await site.browser().get('/info')).html;
-      assert.match(is, /Sendu spurningar um Sæludaga og vefinn á <a href="mailto:sambandi@example\.is">sambandi@example\.is<\/a>\./);
-      assert.match(is, /<a href="\/privacy">Svona fer vefurinn með persónuupplýsingar<\/a>/);
-      assert.doesNotMatch(is, /class="placeholder"|koma hér þegar skólinn/);
+      assert.deepEqual(is.match(/mailto:/g), ['mailto:'], 'the footer holds the only address on the page');
+      assert.doesNotMatch(is, /Sendu spurningar um Sæludaga|Svona fer vefurinn með persónuupplýsingar|class="placeholder"|koma hér þegar skólinn/);
       const en = (await (await english(site)).get('/info')).html;
-      assert.match(en, /Send questions about Sæludagar and the site to <a href="mailto:sambandi@example\.is">sambandi@example\.is<\/a>\./);
-      assert.match(en, /<a href="\/privacy">How the site handles personal data<\/a>/);
-      assert.doesNotMatch(en, /class="placeholder"|will be added here/);
+      assert.match(en, /<p class="site-footer__heading">Contact<\/p>\s*<p>Email: <a href="mailto:sambandi@example\.is">/);
+      assert.doesNotMatch(en, /Send questions about Sæludagar|How the site handles personal data|will be added here/);
+    } finally {
+      await site.close();
+    }
+  });
+
+  test('BR-58: the footer has the school\'s name, the three links and the bottom line, and a site without CONTACT_EMAIL has no contact block', async () => {
+    const site = await startSite({ NODE_ENV: 'development', CONTACT_EMAIL: '' });
+    try {
+      const html = (await site.browser().get('/')).html;
+      const footer = /<footer class="site-footer">[\s\S]*<\/footer>/.exec(html)[0];
+      assert.match(footer, /<p class="site-footer__heading">Prófunarskóli<\/p>/);
+      assert.match(footer, /<nav aria-label="Tenglar í síðufæti">[\s\S]*<a href="\/">Heimasíða<\/a>[\s\S]*<a href="\/info">Upplýsingar<\/a>[\s\S]*<a href="\/privacy">Persónuvernd<\/a>/);
+      assert.match(footer, /<p class="site-footer__bottom">Sæludagar – Prófunarskóli<\/p>/);
+      assert.doesNotMatch(footer, /Hafðu samband|mailto:/);
+      const plain = await startSite({ SCHOOL_NAME: '' });
+      try {
+        assert.match((await plain.browser().get('/')).html, /<p class="site-footer__heading">Sæludagar<\/p>/, 'no school name: the site name');
+      } finally {
+        await plain.close();
+      }
+    } finally {
+      await site.close();
+    }
+  });
+
+  test('BR-58, BR-70: a guest opening a page with the footer still gets no session cookie', async () => {
+    const site = await startSite();
+    try {
+      for (const path of ['/', '/info', '/privacy', '/no-such-page']) {
+        assert.deepEqual((await site.browser().get(path)).setCookies, [], path);
+      }
     } finally {
       await site.close();
     }

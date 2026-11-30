@@ -1,7 +1,7 @@
 <%#
   An event as students see it (§6): the event page and the teacher's preview use the same partial.
-  The title and the facts, then two columns from 48rem wide: the images and the description, and
-  beside them the sign-up box, who runs the event and who is in it (BR-68). Takes:
+  The title, then two columns from 48rem wide: the images and "Lýsing" (the facts above the
+  description), and beside them the sign-up box, who runs the event and who is in it (BR-68). Takes:
   - `event`
   - `manager`: the owner's { name, email }, with email null for a guest; or null when the owner is
     a student whom this viewer is not told about, and the host is shown instead
@@ -14,27 +14,40 @@
 <% const title = eventText(event, 'title'); -%>
 <article class="event">
   <h1><%= title %></h1>
-  <dl class="facts">
-    <dt><%= t('events.when') %></dt>
-    <dd><%= formatDate(event.event_date) %>, <%= formatTimeRange(event.start_time, event.end_time) %></dd>
-    <dt><%= t('events.where') %></dt>
-    <dd><%= event.location %></dd>
-    <dt><%= t('events.host') %></dt>
-    <dd><%= event.host %></dd>
-    <% if (event.brautir.length > 0) { -%>
-    <dt><%= t('events.onlyForLabel') %></dt>
-    <dd><%= event.brautir.join(', ') %></dd>
-    <% } -%>
-    <dt><%= t('events.fee') %></dt>
-    <dd><%= formatFee(event.fee_isk) %></dd>
-    <dt><%= t('events.places') %></dt>
-    <dd><%= t('events.signups', { count: event.signups, capacity: event.capacity }) %><% if (event.signups >= event.capacity) { %> <span class="badge badge--full"><%= t('events.full') %></span><% } %></dd>
-  </dl>
   <div class="event__columns">
     <div class="event__main">
       <%- include('event-gallery', { event, title }) %>
       <section class="event-box" aria-labelledby="description-heading">
         <h2 id="description-heading"><%= t('events.details.description') %></h2>
+        <%# The facts in pairs, each label above its value: two pairs to a row where there is room. -%>
+        <dl class="facts event__facts">
+          <div class="event__fact">
+            <dt><%= t('events.when') %></dt>
+            <dd><%= formatDate(event.event_date) %>, <%= formatTimeRange(event.start_time, event.end_time) %></dd>
+          </div>
+          <div class="event__fact">
+            <dt><%= t('events.where') %></dt>
+            <dd><%= event.location %></dd>
+          </div>
+          <div class="event__fact">
+            <dt><%= t('events.host') %></dt>
+            <dd><%= event.host %></dd>
+          </div>
+          <% if (event.brautir.length > 0) { -%>
+          <div class="event__fact">
+            <dt><%= t('events.onlyForLabel') %></dt>
+            <dd><%= event.brautir.join(', ') %></dd>
+          </div>
+          <% } -%>
+          <div class="event__fact">
+            <dt><%= t('events.fee') %></dt>
+            <dd><%= formatFee(event.fee_isk) %></dd>
+          </div>
+          <div class="event__fact">
+            <dt><%= t('events.places') %></dt>
+            <dd><%= t('events.signups', { count: event.signups, capacity: event.capacity }) %><% if (event.signups >= event.capacity) { %> <span class="badge badge--full"><%= t('events.full') %></span><% } %></dd>
+          </div>
+        </dl>
         <div class="event__description"><%= eventText(event, 'description') %></div>
       </section>
       <% if (locals.messages) { -%>

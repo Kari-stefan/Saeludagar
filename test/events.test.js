@@ -192,9 +192,13 @@ describe('event form and drafts (BR-20 to BR-22)', () => {
   test('§6: the preview is exactly the public event page', async () => {
     const id = await create(as.owner, { title_en: 'Hike', fee_isk: '1500', brautir: ['Starfsbraut'] });
     await publish(id);
-    const preview = articleOf((await as.owner.get(`/teacher/events/${id}/preview`)).html);
+    const previewHtml = (await as.owner.get(`/teacher/events/${id}/preview`)).html;
+    const preview = articleOf(previewHtml);
     const page = articleOf((await as.student.get(`/events/${id}`)).html);
     assert.ok(preview);
+    // Its way back is the banner's button, not the event page's "Til baka"; and it has no card.
+    assert.match(previewHtml, /<a class="button button--secondary" href="\/teacher\/events\/\d+">Aftur í umsjón viðburðar<\/a>/);
+    assert.doesNotMatch(previewHtml, /class="back-link"|>Til baka<|event-card|preview-card|Spjaldið á forsíðunni/);
     // The sign-up box differs on purpose: the preview's button cannot be pressed.
     const withoutSignup = (html) => html.replace(/<section class="signup"[\s\S]*?<\/section>/, '');
     assert.equal(withoutSignup(preview), withoutSignup(page));
@@ -454,11 +458,26 @@ describe('event images (BR-27)', () => {
     assert.match(gallery, /data-gallery-previous hidden>[\s\S]*?Fyrri mynd[\s\S]*?data-gallery-next hidden>[\s\S]*?Næsta mynd/);
     assert.match(gallery, /data-gallery-count data-label="Mynd \{n\} af 3">3 myndir<\/p>/);
     assert.match(html, /<script src="\/js\/gallery\.js" defer><\/script>/);
-
     // The edit form lists the saved images, each with its own remove box.
     const form = (await as.owner.get(`/teacher/events/${id}/edit`)).html;
     assert.equal([...form.matchAll(/name="remove_images" value="\d+" data-saved-image/g)].length, 3);
     assert.match(form, /name="images" type="file" multiple accept="image\/jpeg,image\/png,image\/webp"/);
+  });
+
+  test('BR-27: the arrows go round with copies the script adds, so the server sends each image once', async () => {
+    const id = await create(as.owner, {}, [{ bytes: PNG }, { bytes: JPG }, { bytes: WEBP }]);
+    await publish(id);
+    const html = (await as.guest.get(`/events/${id}`)).html;
+    const gallery = /<section class="event-box gallery[\s\S]*?<\/section>/.exec(html)[0];
+    // The server sends each image once; the copies that let the arrows go round come from the
+    // script, which hides them from screen readers and focus and never counts them.
+    assert.equal(gallery.match(/<li class="gallery__slide">/g).length, 3);
+    assert.doesNotMatch(gallery, /aria-hidden="true"><img|data-gallery-copy|inert/);
+    const script = fs.readFileSync(new URL('../public/js/gallery.js', import.meta.url), 'utf8');
+    for (const part of ["setAttribute('aria-hidden', 'true')", 'copy.inert = true', "image.alt = ''", 'prefers-reduced-motion: reduce', "addEventListener('scrollend'", 'setTimeout(settled']) {
+      assert.ok(script.includes(part), part);
+    }
+
   });
 });
 
@@ -643,6 +662,140 @@ describe('editing and deleting (BR-28 to BR-30)', () => {
   });
 });
 
+describe('"Breyta" in the dialog on the management page (§6, BR-28)', () => {
+  beforeEach(() => site.db.exec('DELETE FROM events; DELETE FROM email_outbox'));
+
+  // Saves the way public/js/event-dialog.js does: multipart, the token in a field and a header, asking for JSON.
+  async function saveFromDialog(browser, id, values, { files = [], token } = {}) {
+    const csrf = token === undefined ? await browser.csrfToken('/') : token;
+    const form = new FormData();
+    if (csrf) form.append('_csrf', csrf);
+    for (const [name, value] of Object.entries(values)) {
+      for (const item of [].concat(value)) form.append(name, String(item));
+    }
+    for (const file of files) form.append('images', new Blob([file.bytes], { type: file.type }), file.name);
+    const res = await browser.request('POST', `/teacher/events/${id}/edit`, form, { Accept: 'application/json', ...(csrf ? { 'X-CSRF-Token': csrf } : {}) });
+    return { status: res.status, location: res.location, body: res.html.startsWith('{') ? JSON.parse(res.html) : null };
+  }
+  const dialogOf = (html) => /<dialog class="modal" id="edit-event-dialog"[\s\S]*?<\/dialog>/.exec(html)?.[0];
+  const eventCount = () => site.db.prepare('SELECT COUNT(*) FROM events').pluck().get();
+  const full = () => fields({
+    title_is: 'Gönguferð', title_en: 'Hike', short_description_is: 'Stutt ganga.', short_description_en: 'A short walk.',
+    description_is: 'Fyrsta lína.\nÖnnur lína.', description_en: 'In English.', host: 'Ferðafélagið', event_date: '2027-03-12',
+    start_time: '13:00', end_time: '15:30', location: 'Esjan', capacity: '12', fee_isk: '1500', brautir: ['Starfsbraut'],
+  });
+
+  test('§6, BR-20: the management page holds the dialog with every saved value and the saved images, for the owner, a co-teacher and an admin', async () => {
+    const id = await create(as.owner, full(), [{ bytes: PNG, type: 'image/png' }, { bytes: JPG, type: 'image/jpeg', name: 'mynd.jpg' }]);
+    site.db.prepare('INSERT INTO event_coteachers (event_id, teacher_id) VALUES (?, ?)').run(id, people.coteacher.id);
+    const [first, second] = imageIds(id);
+    const [firstFile, secondFile] = imagesOf(id);
+    for (const browser of [as.owner, as.coteacher, as.admin]) {
+      const page = (await browser.get(`/teacher/events/${id}`)).html;
+      // Without JavaScript "Breyta" is still the link to the edit page.
+      assert.match(page, new RegExp(`<a class="button button--secondary" href="/teacher/events/${id}/edit" data-open-event-dialog="edit">Breyta</a>`));
+      const dialog = dialogOf(page);
+      assert.ok(dialog, 'the dialog is on the page');
+      assert.match(dialog, /data-event-dialog="edit"/);
+      assert.match(dialog, new RegExp(`<form class="modal__form" method="post" action="/teacher/events/${id}/edit" enctype="multipart/form-data"`));
+      assert.match(dialog, /<h2 id="edit-event-heading">Breyta viðburði<\/h2>/);
+      for (const [name, value] of [['title_is', 'Gönguferð'], ['title_en', 'Hike'], ['short_description_is', 'Stutt ganga.'],
+        ['short_description_en', 'A short walk.'], ['host', 'Ferðafélagið'], ['start_time', '13:00'], ['end_time', '15:30'],
+        ['location', 'Esjan'], ['capacity', '12'], ['fee_isk', '1500']]) {
+        assert.match(dialog, new RegExp(`name="${name}" type="[a-z]+" value="${value}"`), name);
+      }
+      assert.match(dialog, /name="description_is"[^>]*>Fyrsta lína\.\nÖnnur lína\.<\/textarea>/);
+      assert.match(dialog, /name="description_en"[^>]*>In English\.<\/textarea>/);
+      assert.match(dialog, /<option value="2027-03-12" selected>/);
+      assert.doesNotMatch(dialog, /<option value="2027-03-11" selected>/);
+      assert.match(dialog, /value="Starfsbraut" checked>/);
+      assert.doesNotMatch(dialog, /value="Rafmagnsbraut" checked>/);
+      assert.match(dialog, new RegExp(`<img class="image-list__thumb" src="/uploads/${firstFile}"[\\s\\S]*name="remove_images" value="${first}" data-saved-image>`));
+      assert.match(dialog, new RegExp(`<img class="image-list__thumb" src="/uploads/${secondFile}"[\\s\\S]*name="remove_images" value="${second}" data-saved-image>`));
+      assert.match(dialog, /data-image-picker data-max="5"/);
+      assert.match(dialog, /<button type="submit" autocomplete="off" class="button" data-save>Vista<\/button>/);
+      assert.match(page, /<script src="\/js\/image-preview\.js" defer><\/script>\s*<script src="\/js\/event-dialog\.js" defer><\/script>/);
+    }
+    assert.equal((await as.other.get(`/teacher/events/${id}`)).status, 403, 'nobody else gets the page or its dialog');
+    assert.equal((await as.student.get(`/teacher/events/${id}`)).status, 403);
+  });
+
+  test('§6: with no Sæludagar days there is no dialog, and "Breyta" goes to the edit page', async () => {
+    const id = await create();
+    const days = site.db.prepare('SELECT day FROM saeludagar_days').pluck().all();
+    site.db.prepare('DELETE FROM saeludagar_days').run();
+    try {
+      const page = (await as.owner.get(`/teacher/events/${id}`)).html;
+      assert.match(page, new RegExp(`<a class="button button--secondary" href="/teacher/events/${id}/edit">Breyta</a>`));
+      assert.doesNotMatch(page, /<dialog|data-open-event-dialog|event-dialog\.js/);
+    } finally {
+      for (const day of days) site.db.prepare('INSERT INTO saeludagar_days (day) VALUES (?)').run(day);
+    }
+  });
+
+  test('BR-28, §6: saving from the dialog changes that event, creates no other, and the page then shows the new values', async () => {
+    const id = await create(as.owner, full(), [{ bytes: PNG, type: 'image/png' }, { bytes: JPG, type: 'image/jpeg', name: 'mynd.jpg' }]);
+    await publish(id);
+    register(id, people.student2.id);
+    const [kept, removed] = imageIds(id);
+    const [keptFile, removedFile] = imagesOf(id);
+    const count = eventCount();
+
+    const res = await saveFromDialog(as.owner, id, { ...full(), title_is: 'Breytt ganga', short_description_is: 'Ný stutt lýsing.', fee_isk: '2000', location: 'Úlfarsfell', remove_images: String(removed) },
+      { files: [{ bytes: WEBP, type: 'image/webp', name: 'ny.webp' }] });
+    assert.deepEqual([res.status, res.body], [200, { ok: true }]);
+    assert.equal(eventCount(), count, 'no new event');
+    const row = eventRow(id);
+    assert.deepEqual([row.title_is, row.short_description_is, row.fee_isk, row.location, row.status], ['Breytt ganga', 'Ný stutt lýsing.', 2000, 'Úlfarsfell', 'published']);
+    assert.deepEqual(imageIds(id).slice(0, 1), [kept]);
+    const files = imagesOf(id);
+    assert.equal(files.length, 2);
+    assert.equal(files[0], keptFile);
+    assert.match(files[1], /\.webp$/);
+    assert.ok(!uploads().includes(removedFile), 'the removed image file is deleted');
+    // BR-28: a new location queues the change email to everyone signed up.
+    assert.deepEqual(site.db.prepare('SELECT kind, user_id FROM email_outbox').all(), [{ kind: 'event_changed', user_id: people.student2.id }]);
+
+    const page = (await as.owner.get(`/teacher/events/${id}`)).html;
+    assert.match(page, /Breytingarnar voru vistaðar\./);
+    assert.match(page, /<h1>Breytt ganga<\/h1>/);
+    assert.match(page, /<dd>Úlfarsfell<\/dd>/);
+    assert.match(dialogOf(page), /name="title_is" type="text" value="Breytt ganga"/);
+    assert.match(dialogOf(page), /name="fee_isk" type="number" value="2000"/);
+  });
+
+  test('BR-28, §6: with an invalid field the dialog gets the errors, and nothing is saved', async () => {
+    const id = await create(as.owner, full(), [{ bytes: PNG, type: 'image/png' }]);
+    await publish(id);
+    register(id, people.student.id);
+    register(id, people.student2.id);
+    const before = eventRow(id);
+    const files = uploads().length;
+    const res = await saveFromDialog(as.owner, id, { ...full(), title_is: '', capacity: '1' }, { files: [{ bytes: WEBP, type: 'image/webp', name: 'ny.webp' }] });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.ok, false);
+    assert.deepEqual(Object.keys(res.body.errors).sort(), ['capacity', 'title_is']);
+    assert.match(res.body.errors.capacity, /Hámarkið má ekki vera lægra en fjöldi skráðra/);
+    assert.deepEqual(eventRow(id), before, 'nothing changed');
+    assert.equal(uploads().length, files, 'no image was saved');
+    assert.equal(site.db.prepare('SELECT COUNT(*) FROM email_outbox').pluck().get(), 0);
+  });
+
+  test('§9 items 3 and 8: the dialog\'s save needs the CSRF token and the right to edit the event', async () => {
+    const id = await create(as.owner, full());
+    const before = eventRow(id);
+    const noToken = await saveFromDialog(as.owner, id, { ...full(), title_is: 'Án tókans' }, { token: null });
+    assert.equal(noToken.status, 403);
+    for (const browser of [as.other, as.student]) {
+      assert.equal((await saveFromDialog(browser, id, { ...full(), title_is: 'Stolið' })).status, 403);
+    }
+    assert.deepEqual(eventRow(id), before);
+    // The plain form, without JavaScript, still saves and goes back to the management page.
+    const plain = await as.owner.postForm(`/teacher/events/${id}/edit`, full());
+    assert.deepEqual([plain.status, plain.location], [303, `/teacher/events/${id}`]);
+  });
+});
+
 describe('co-teachers and who manages what (§3, §6, §8)', () => {
   let id;
 
@@ -652,16 +805,17 @@ describe('co-teachers and who manages what (§3, §6, §8)', () => {
     await create(as.other, { title_is: 'Viðburður annars' });
   });
 
-  test('§6: the owner adds and removes co-teachers, chosen from the active teachers', async () => {
-    const edit = (await as.owner.get(`/teacher/events/${id}/edit`)).html;
-    const options = [...edit.matchAll(/<option value="(\d+)">([^<]+)<\/option>/g)].map((m) => m[2]);
+  test('§6: the owner adds and removes co-teachers on the management page, chosen from the active teachers', async () => {
+    const manage = (await as.owner.get(`/teacher/events/${id}`)).html;
+    assert.match(manage, /<section id="coteachers" class="panel" aria-labelledby="coteachers-heading">/);
+    const options = [...manage.matchAll(/<option value="(\d+)">([^<]+)<\/option>/g)].map((m) => m[2]);
     assert.ok(options.includes('Sara Samkennari') && options.includes('Anna Stjórnandi'));
     assert.ok(!options.includes('Óli Eigandi'), 'not the owner');
     assert.ok(!options.includes('Jóna Nemandi'), 'not students');
 
     const res = await as.owner.post(`/teacher/events/${id}`, { action: 'add-coteacher', teacher: String(people.coteacher.id) });
-    assert.equal(res.location, `/teacher/events/${id}/edit#coteachers`);
-    assert.match((await as.owner.get(`/teacher/events/${id}/edit`)).html, /Meðviðburðastjóra bætt við\./);
+    assert.equal(res.location, `/teacher/events/${id}#coteachers`);
+    assert.match((await as.owner.get(`/teacher/events/${id}`)).html, /Meðviðburðastjóra bætt við\.[\s\S]*<span>Sara Samkennari<\/span>/);
     assert.equal((await as.owner.post(`/teacher/events/${id}`, { action: 'add-coteacher', teacher: String(people.student.id) })).status, 303);
     assert.deepEqual(site.db.prepare('SELECT teacher_id FROM event_coteachers WHERE event_id = ?').pluck().all(id), [people.coteacher.id]);
   });
@@ -671,6 +825,9 @@ describe('co-teachers and who manages what (§3, §6, §8)', () => {
     const edit = await as.coteacher.get(`/teacher/events/${id}/edit`);
     assert.equal(edit.status, 200);
     assert.doesNotMatch(edit.html, /id="coteachers"/);
+    const manage = await as.coteacher.get(`/teacher/events/${id}`);
+    assert.equal(manage.status, 200);
+    assert.doesNotMatch(manage.html, /id="coteachers"|add-coteacher|remove-coteacher/);
     assert.equal((await as.coteacher.postForm(`/teacher/events/${id}/edit`, fields({ title_is: 'Sameiginlegur viðburður', location: 'Salur' }))).location, `/teacher/events/${id}`);
     assert.equal((await as.coteacher.get(`/teacher/events/${id}/preview`)).status, 200);
     await publish(id, as.coteacher);
@@ -700,7 +857,7 @@ describe('co-teachers and who manages what (§3, §6, §8)', () => {
     assert.match(page, /<td>Birtur<\/td>/);
     assert.match(page, /<td>Drög<\/td>/);
     assert.equal((await as.admin.get(`/teacher/events/${id}/edit`)).status, 200);
-    assert.match((await as.admin.get(`/teacher/events/${id}/edit`)).html, /id="coteachers"/);
+    assert.match((await as.admin.get(`/teacher/events/${id}`)).html, /id="coteachers"/);
     await as.admin.post(`/teacher/events/${id}`, { action: 'remove-coteacher', teacher: String(people.coteacher.id) });
     assert.equal(site.db.prepare('SELECT COUNT(*) FROM event_coteachers WHERE event_id = ?').pluck().get(id), 0);
     assert.equal((await as.coteacher.get(`/teacher/events/${id}`)).status, 403, 'removed co-teachers lose access');
@@ -727,8 +884,8 @@ describe('moving an event to another event manager (BR-72)', () => {
     const { owner, target, ownerBrowser, id } = await setup();
     const before = { ...eventRow(id), registrations: site.db.prepare('SELECT * FROM registrations WHERE event_id = ?').all(id) };
     const res = await move(as.admin, id, target.id);
-    assert.deepEqual([res.status, res.location], [303, `/teacher/events/${id}/edit#owner`]);
-    assert.match((await as.admin.get(`/teacher/events/${id}/edit`)).html, new RegExp(`Umsjón viðburðarins var færð til Nýr Eigandi ${n}\\.`));
+    assert.deepEqual([res.status, res.location], [303, `/teacher/events/${id}#owner`]);
+    assert.match((await as.admin.get(`/teacher/events/${id}`)).html, new RegExp(`Umsjón viðburðarins var færð til Nýr Eigandi ${n}\\.`));
     assert.equal(eventRow(id).owner_id, target.id);
     assert.deepEqual({ ...eventRow(id), owner_id: owner.id, registrations: site.db.prepare('SELECT * FROM registrations WHERE event_id = ?').all(id) },
       before, 'nothing else about the event or its sign-ups changes');
@@ -751,7 +908,7 @@ describe('moving an event to another event manager (BR-72)', () => {
     assert.equal((await move(as.admin, id, target.id)).status, 303);
     assert.equal(eventRow(id).owner_id, target.id);
     assert.deepEqual(getEvent(site.db, id).coteachers, []);
-    assert.doesNotMatch((await as.admin.get(`/teacher/events/${id}/edit`)).html, new RegExp(`<span>Nýr Eigandi ${n}</span>`));
+    assert.doesNotMatch((await as.admin.get(`/teacher/events/${id}`)).html, new RegExp(`<span>Nýr Eigandi ${n}</span>`));
   });
 
   test('BR-72: only an admin can move an event; the owner and a co-teacher get 403', async () => {
@@ -768,7 +925,7 @@ describe('moving an event to another event manager (BR-72)', () => {
     for (const refused of [target.id, people.student.id, owner.id]) {
       assert.deepEqual(moveEvent(site.db, getEvent(site.db, id), refused), { error: 'events.transfer.errors.notCandidate' });
       assert.equal((await move(as.admin, id, refused)).status, 303);
-      assert.match((await as.admin.get(`/teacher/events/${id}/edit`)).html, /Aðeins er hægt að færa umsjón til annars virks viðburðastjóra\./);
+      assert.match((await as.admin.get(`/teacher/events/${id}`)).html, /Aðeins er hægt að færa umsjón til annars virks viðburðastjóra\./);
       assert.equal(eventRow(id).owner_id, owner.id);
     }
     const candidates = ownerCandidates(site.db, getEvent(site.db, id)).map((user) => user.id);
@@ -776,16 +933,24 @@ describe('moving an event to another event manager (BR-72)', () => {
     assert.ok(candidates.includes(people.admin.id) && candidates.includes(people.coteacher.id));
   });
 
-  test('BR-72: the edit page shows the section to an admin, not to the owner', async () => {
+  test('BR-72: the management page shows the section to an admin, not to the owner', async () => {
     const { target, ownerBrowser, id } = await setup();
-    const adminPage = (await as.admin.get(`/teacher/events/${id}/edit`)).html;
+    const adminPage = (await as.admin.get(`/teacher/events/${id}`)).html;
     assert.match(adminPage, /<section id="owner"/);
     assert.match(adminPage, /<button type="submit" class="button">Færa umsjón<\/button>/);
     assert.match(adminPage, new RegExp(`<option value="${target.id}">Nýr Eigandi ${n}</option>`));
     assert.match(adminPage, /name="action" value="move-event"/);
-    const ownerPage = (await ownerBrowser.get(`/teacher/events/${id}/edit`)).html;
-    assert.equal((await ownerBrowser.get(`/teacher/events/${id}/edit`)).status, 200);
-    assert.doesNotMatch(ownerPage, /id="owner"|move-event|Færa umsjón/);
+    const owner = await ownerBrowser.get(`/teacher/events/${id}`);
+    assert.equal(owner.status, 200);
+    assert.doesNotMatch(owner.html, /id="owner"|move-event|Færa umsjón/);
+  });
+
+  test('BR-72, §6: the edit page no longer has the co-teachers or "Færa umsjón"', async () => {
+    const { id } = await setup();
+    const editPage = await as.admin.get(`/teacher/events/${id}/edit`);
+    assert.equal(editPage.status, 200);
+    assert.match(editPage.html, /<h1>Breyta viðburði<\/h1>/);
+    assert.doesNotMatch(editPage.html, /id="owner"|id="coteachers"|move-event|add-coteacher|Færa umsjón|Meðviðburðastjórar/);
   });
 });
 
@@ -800,7 +965,7 @@ describe('participant management (BR-37, BR-56)', () => {
     register(id, people.student.id);
 
     const page = (await as.owner.get(`/teacher/events/${id}?search=Nemandi`)).html;
-    assert.match(page, /<h2>Þátttakendur<\/h2>/);
+    assert.match(page, /<h2 class="panel__title" id="participants-heading">Þátttakendur<\/h2>/);
     assert.match(page, /Jóna Nemandi/);
     assert.match(page, /Rafmagnsbraut/);
     assert.match(page, /profun@example\.is/);

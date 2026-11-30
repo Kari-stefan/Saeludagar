@@ -1,15 +1,31 @@
 <%#
-  §6: the "Nýr viðburður" dialog on the front page: the fields in about 2/3 of its width and the
-  image in the other 1/3, stacked on narrow screens. public/js/event-dialog.js opens it and saves
-  the draft. Without JavaScript it never opens, and the button goes to the form page instead.
-  Uses the page's `days`, `brautir`, `maxImages` and `maxImageBytes`.
+  §6: the event dialog: "Nýr viðburður" on the front page, and "Breyta" on the management page.
+  The fields in about 3/5 of its width and the images in the other 2/5, stacked on narrow screens.
+  public/js/event-dialog.js opens it, zooms it in and out, and saves. Without JavaScript it never
+  opens, and the button goes to the form page instead. Uses the page's `days`, `brautir`,
+  `maxImages` and `maxImageBytes`. Takes `eventDialog`, whose defaults give the "Nýr viðburður"
+  dialog:
+  - `kind`: 'new' or 'edit'; the button that opens it has data-open-event-dialog with this value
+    (empty for 'new'). A new event's dialog keeps what was typed when it is closed; an edit's
+    dialog goes back to the saved values.
+  - `id`, `title`, `action`, `saveLabel`
+  - `values` and `images`: the event's values and saved images ([{ id, file }])
+  - `afterSave`: where the page goes after saving: a part of the front page ('managed-events'),
+    or '' to show the same page again
 -%>
-<dialog class="modal" id="new-event-dialog" aria-labelledby="new-event-heading">
-  <form class="modal__form" method="post" action="/teacher/events/new" enctype="multipart/form-data"
-    data-event-form data-error="<%= t('events.dialog.failed') %>" data-session-ended="<%= t('events.dialog.sessionEnded') %>">
+<%
+  const options = locals.eventDialog ?? {};
+  const kind = options.kind ?? 'new';
+  const dialogId = options.id ?? 'new-event-dialog';
+  const prefix = dialogId.replace(/-dialog$/, '');
+  const dialogValues = options.values ?? { brautir: [] };
+-%>
+<dialog class="modal" id="<%= dialogId %>" aria-labelledby="<%= prefix %>-heading" data-event-dialog="<%= kind %>">
+  <form class="modal__form" method="post" action="<%= options.action ?? '/teacher/events/new' %>" enctype="multipart/form-data"
+    data-event-form data-error="<%= t('events.dialog.failed') %>" data-session-ended="<%= t('events.dialog.sessionEnded') %>" data-after-save="<%= options.afterSave ?? 'managed-events' %>">
     <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
     <div class="modal__head">
-      <h2 id="new-event-heading"><%= t('pages.eventNew') %></h2>
+      <h2 id="<%= prefix %>-heading"><%= options.title ?? t('pages.eventNew') %></h2>
       <button type="button" class="button button--small button--secondary" data-dialog-close><%- include('icon', { name: 'close' }) %><%= t('events.dialog.close') %></button>
     </div>
     <div class="modal__body">
@@ -17,18 +33,18 @@
       <div class="modal__columns">
         <div class="modal__fields">
           <p class="field__hint"><%= t('events.form.required') %></p>
-          <%- include('event-fields', { values: { brautir: [] }, errors: {} }) %>
+          <%- include('event-fields', { values: dialogValues, errors: {} }) %>
         </div>
-        <section class="modal__image" aria-labelledby="new-event-image-heading">
-          <h3 id="new-event-image-heading"><%= t('events.dialog.imageHeading') %></h3>
-          <%- include('image-picker', { saved: [], error: null, prefix: 'new-event', button: true }) %>
+        <section class="modal__image" aria-labelledby="<%= prefix %>-image-heading">
+          <h3 id="<%= prefix %>-image-heading"><%= t('events.dialog.imageHeading') %></h3>
+          <%- include('image-picker', { saved: options.images ?? [], error: null, prefix, button: true }) %>
         </section>
       </div>
     </div>
     <div class="modal__foot">
       <progress class="modal__progress" max="100" value="0" aria-label="<%= t('events.dialog.progress') %>" data-progress hidden></progress>
       <button type="button" class="button button--secondary" data-dialog-close><%= t('events.dialog.cancel') %></button>
-      <button type="submit" autocomplete="off" class="button" data-save><%= t('events.form.saveDraft') %></button>
+      <button type="submit" autocomplete="off" class="button" data-save><%= options.saveLabel ?? t('events.form.saveDraft') %></button>
     </div>
   </form>
 </dialog>

@@ -208,6 +208,103 @@ describe('the front page', () => {
     });
   });
 
+  describe('live search and the card lines (BR-63, §11)', () => {
+    // A list's results wrapper, up to the next list's status line or the end of the page's content.
+    const results = (html, name) => {
+      const start = html.indexOf(`data-results="${name}"`);
+      const end = html.indexOf('data-results-status=', start);
+      return start === -1 ? '' : html.slice(start, end === -1 ? html.indexOf('<script src="/js/card-signup.js"', start) : end);
+    };
+    // One browse form, by its id.
+    const form = (html, id) => [...html.matchAll(/<form class="browse"[^>]*id="([\w-]+)"[\s\S]*?<\/form>/g)].find((m) => m[1] === `${id}-browse`)?.[0] ?? '';
+
+    beforeEach(() => {
+      event({ title_is: 'Morgunganga', start_time: '09:00', end_time: '10:00' });
+      event({ title_is: 'Bíó', title_en: 'Cinema', start_time: '14:00', end_time: '16:00', fee_isk: 2500, brautir: ['Rafmagnsbraut'] });
+      event({ title_is: 'Ratleikur', event_date: '2027-03-12', start_time: '08:00', end_time: '09:30', location: 'Íþróttahús' });
+      // The braut filter offers the brautir students have.
+      site.db.prepare("UPDATE users SET braut = 'Rafmagnsbraut' WHERE id = ?").run(students.jona.id);
+    });
+
+    test('BR-63: the page loads the live-search script after card-signup.js, for guests, students and teachers, and a guest still gets no session', async () => {
+      for (const browser of [as.guest, as.jona, as.teacher]) {
+        assert.match((await browser.get('/')).html, /<script src="\/js\/card-signup\.js" defer><\/script>\s*<script src="\/js\/live-search\.js" defer><\/script>/);
+      }
+      const fresh = site.browser();
+      await fresh.get('/?q=b');
+      assert.equal(fresh.sessionId, undefined, 'the address the script fetches starts no session (BR-70)');
+    });
+
+    test('BR-63: each list has its results wrapper with the count to read out, beside a status line that is always there', async () => {
+      const guest = (await as.guest.get('/')).html;
+      assert.match(guest, /<p class="visually-hidden" role="status" data-results-status="events"><\/p>\s*<div class="home-results" data-results="events" data-result-count="Fjöldi viðburða: 3">/);
+      assert.match((await as.teacher.get('/?q=bíó')).html, /data-results="events" data-result-count="Fjöldi viðburða: 1">/);
+      const student = (await as.jona.get('/')).html;
+      assert.match(student, /<p class="visually-hidden" role="status" data-results-status="mine"><\/p>\s*<div class="home-results" data-results="mine" data-result-count="Fjöldi viðburða: 0">/);
+      assert.match(student, /<p class="visually-hidden" role="status" data-results-status="others"><\/p>\s*<div class="home-results" data-results="others" data-result-count="Fjöldi viðburða: 3">/);
+      const english = site.browser();
+      await english.post('/language', { lang: 'en', returnTo: '/' });
+      assert.match((await english.get('/')).html, /data-results="events" data-result-count="Events shown: 3">/);
+    });
+
+    test('BR-63: each form has its kept-fields and chips wrappers, also when empty, and names its list', async () => {
+      const guest = form((await as.guest.get('/')).html, 'events');
+      assert.match(guest, /data-live-search="events">\s*<div class="browse__kept" data-browse-kept>\s*<\/div>/);
+      assert.match(guest, /<details class="browse__menu" name="events-menu" data-browse-filter>\s*<summary class="button button--secondary">Sía<\/summary>/);
+      assert.match(guest, /<div class="browse__chips" data-browse-chips>\s*<\/div>\s*<\/form>/);
+      assert.doesNotMatch(guest, /class="chips"/);
+
+      const own = event({ title_is: 'Eigin viðburður', event_date: '2027-03-13' });
+      site.db.prepare('INSERT INTO registrations (event_id, student_id, created_at) VALUES (?, ?, ?)').run(own, students.jona.id, toIso());
+      const html = (await as.jona.get('/')).html;
+      for (const id of ['mine', 'others']) {
+        const part = form(html, id);
+        assert.match(part, new RegExp(`data-live-search="${id}">\\s*<div class="browse__kept" data-browse-kept>\\s*</div>`), id);
+        assert.match(part, /<div class="browse__chips" data-browse-chips>\s*<\/div>\s*<\/form>/, id);
+      }
+      const chosen = form((await as.guest.get('/?q=bíó&free=1')).html, 'events');
+      assert.match(chosen, /<div class="browse__chips" data-browse-chips>\s*<ul class="chips"/);
+      assert.match(chosen, />Sía \(1\)<\/summary>/);
+    });
+
+    test('BR-63: the address the script fetches gives only the matching events inside the wrapper', async () => {
+      const html = (await as.guest.get('/?q=BÍ')).html;
+      assert.deepEqual(titles(results(html, 'events')), ['Bíó']);
+      assert.match(html, /data-results="events" data-result-count="Fjöldi viðburða: 1">/);
+      assert.deepEqual(chips(html), ['Leit: „BÍ“']);
+      assert.match(results(html, 'events'), /name="returnTo"|href="\/login\?next=\/events\/\d+"/, 'the cards come with the list');
+      assert.deepEqual(titles(results((await as.guest.get('/?q=cinema')).html, 'events')), ['Bíó'], 'the English title matches too');
+      const none = (await as.guest.get('/?q=ekkert')).html;
+      assert.match(results(none, 'events'), /Enginn viðburður passar við leitina\./);
+      assert.match(none, /data-result-count="Fjöldi viðburða: 0"/);
+    });
+
+    test('BR-63, BR-64: for a student, searching one list keeps the other list\'s choices in its hidden fields', async () => {
+      const own = event({ title_is: 'Morgunjóga', event_date: '2027-03-13' });
+      site.db.prepare('INSERT INTO registrations (event_id, student_id, created_at) VALUES (?, ?, ?)').run(own, students.jona.id, toIso());
+      // What typing "morgun" into "Þínir viðburðir" sends while "Aðrir viðburðir" has a search and a braut.
+      const html = (await as.jona.get('/?q=b%C3%AD%C3%B3&braut=Rafmagnsbraut&mq=morgun')).html;
+      assert.deepEqual(titles(results(html, 'mine')), ['Morgunjóga']);
+      assert.deepEqual(titles(results(html, 'others')), ['Bíó'], 'the other list is as it was');
+      const mine = form(html, 'mine');
+      assert.match(mine, /<div class="browse__kept" data-browse-kept>\s*<input type="hidden" name="q" value="bíó">\s*<input type="hidden" name="braut" value="Rafmagnsbraut">\s*<\/div>/);
+      assert.match(form(html, 'others'), /<div class="browse__kept" data-browse-kept>\s*<input type="hidden" name="mq" value="morgun">\s*<\/div>/);
+      assert.match(mine, /<span>Leit: „morgun“<\/span>/);
+      assert.match(results(html, 'others'), /name="returnTo" value="\/\?q=b%C3%AD%C3%B3&amp;braut=Rafmagnsbraut&amp;mq=morgun"/, 'a card sign-up comes back to the same lists');
+    });
+
+    test('§11: a card shows the date, then the time without "kl.", then the place, each on its own line, in both languages', async () => {
+      const card = /<h2 class="event-card__title">Ratleikur<\/h2>\s*(<p class="event-card__meta">[\s\S]*?<\/p>)/;
+      const meta = (html) => card.exec(html)?.[1] ?? html;
+      assert.equal(meta((await as.guest.get('/?sort=time')).html).replace(/\s+/g, ' '),
+        '<p class="event-card__meta"> <span class="event-card__date">12. mars 2027</span> <span class="event-card__time">08:00–09:30</span> <span class="event-card__place">Íþróttahús</span> </p>');
+      const english = site.browser();
+      await english.post('/language', { lang: 'en', returnTo: '/' });
+      assert.match(meta((await english.get('/?sort=time')).html), /<span class="event-card__date">12 March 2027<\/span>\s*<span class="event-card__time">08:00–09:30<\/span>/);
+      assert.match((await as.teacher.get('/')).html, /<span class="event-card__time">09:00–10:00<\/span>/);
+    });
+  });
+
   describe('sign-up on the card (BR-66)', () => {
     test('BR-66: a student signs up from a card, comes back to the same list, and the event, its count and the counter all update', async () => {
       const id = event({ title_is: 'Gönguferð', capacity: 10 });
@@ -382,6 +479,23 @@ describe('the front page', () => {
         assert.doesNotMatch(html, /Óbirt drög|Sameiginlegur/);
       }
       void others;
+    });
+
+    test('§6: every managed event has "Umsjón" after "Forskoða", to the address its name links to, and students and guests get none', async () => {
+      const draft = event({ title_is: 'Drög til umsjónar', status: 'draft' });
+      const published = event({ title_is: 'Birt til umsjónar' });
+      const part = managedPart((await as.teacher.get('/')).html);
+      for (const [id, title] of [[draft, 'Drög til umsjónar'], [published, 'Birt til umsjónar']]) {
+        assert.match(part, new RegExp(`<a href="/teacher/events/${id}">${title}</a>`));
+        assert.match(part, new RegExp(`href="/teacher/events/${id}/preview">Forskoða<span class="visually-hidden">: ${title}</span></a>\\s*`
+          + `<a class="button button--small" href="/teacher/events/${id}">Umsjón<span class="visually-hidden">: ${title}</span></a>`));
+      }
+      assert.match(part, new RegExp(`>Umsjón<span class="visually-hidden">: Drög til umsjónar</span></a>\\s*<form method="post" action="/teacher/events/${draft}">`), '"Birta" comes after it');
+      for (const browser of [as.jona, as.guest]) assert.doesNotMatch((await browser.get('/')).html, />Umsjón</);
+      const english = site.browser();
+      await english.login(teacher.kennitala, teacher.code);
+      await english.post('/language', { lang: 'en', returnTo: '/' });
+      assert.match((await english.get('/')).html, new RegExp(`<a class="button button--small" href="/teacher/events/${published}">Manage<span`));
     });
 
     test('BR-67: a student with the event manager role has both their own events and those they manage', async () => {
@@ -569,17 +683,13 @@ describe('the front page', () => {
       assert.equal((await as.teacher.postForm('/teacher/events/new', fields({ title_is: '' }))).status, 400, 'errors re-render the page');
     });
 
-    test('BR-22: the preview shows the card and the event page as a student sees them', async () => {
+    test('BR-22: the preview shows the event page as a student sees it, and no longer the card', async () => {
       const id = event({ title_is: 'Forskoðuð drög', status: 'draft', fee_isk: 500 });
       const html = (await as.teacher.get(`/teacher/events/${id}/preview`)).html;
-      const card = /<div class="preview-card">[\s\S]*?<\/article>/.exec(html)[0];
-      assert.match(card, /<h2 class="event-card__title">Forskoðuð drög<\/h2>/);
-      assert.match(card, /500 kr\./);
-      assert.match(card, /<button type="button" class="button event-card__action" disabled>Skrá<\/button>/);
-      assert.match(card, /href="#event-details"/);
-      assert.doesNotMatch(card, /<form|data-card-signup/, 'nothing in it can be used');
-      assert.match(html, /id="event-details"[\s\S]*<h1>Forskoðuð drög<\/h1>/);
-      // The event's title is the main heading, as on its page; the boxes and the card come under it.
+      assert.doesNotMatch(html, /event-card|preview-card|Spjaldið á forsíðunni/, 'no card');
+      assert.match(html, /<article class="event">\s*<h1>Forskoðuð drög<\/h1>/);
+      assert.match(html, /<dt>Þátttökugjald<\/dt>\s*<dd>500 kr\.<\/dd>/);
+      // The event's title is the main heading, as on its page; the boxes come under it.
       const headings = html.match(/<h[1-6]/g);
       assert.equal(headings[0], '<h1');
       assert.ok(headings.length > 3 && headings.slice(1).every((heading) => heading === '<h2'), 'the headings are in order');

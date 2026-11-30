@@ -1,11 +1,22 @@
-// Data tables. On narrow screens the table scrolls sideways inside its wrapper. The wrapper is
-// positioned so that it also holds the table's visually hidden texts, which would otherwise widen
-// the page.
+// Data tables. On narrow screens the table scrolls sideways inside its wrapper, never the page. The
+// wrapper is positioned so that it also holds the table's visually hidden texts, which would
+// otherwise widen the page. It frames the table, so every table on the site looks the same (M10).
 
 .table-wrap {
   position: relative;
   overflow-x: auto;
   margin-bottom: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+
+  .table tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  // Inside a box, the box gives the space below.
+  .panel > &:last-child {
+    margin-bottom: 0;
+  }
 }
 
 .table {
@@ -14,14 +25,20 @@
 
   th,
   td {
-    padding: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     text-align: left;
     vertical-align: top;
     border-bottom: 1px solid var(--color-border);
   }
 
   th {
+    font-size: 0.875rem;
+    font-weight: 700;
     background: var(--color-surface);
+  }
+
+  td {
+    vertical-align: middle;
   }
 }
 

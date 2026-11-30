@@ -72,6 +72,12 @@ export function formatTimeRange(lang, start, end) {
   return t(lang, 'format.timeRange', { start, end });
 }
 
+// §11 "Date and time on an event card": the times alone, "10:00–12:00", without "kl.", on their
+// own line under the date. start and end are 'HH:MM'.
+export function formatTimes(lang, start, end) {
+  return t(lang, 'format.times', { start, end });
+}
+
 // BR-26: "2.500 kr." / "ISK 2,500", and "Ókeypis" / "Free" for 0.
 const numberFormats = Object.fromEntries(LANGUAGES.map((lang) => [lang, new Intl.NumberFormat(LOCALES[lang])]));
 export function formatFee(lang, isk) {

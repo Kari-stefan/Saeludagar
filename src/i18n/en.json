@@ -4,6 +4,11 @@
     "skipToContent": "Skip to content",
     "logoAlt": "School logo – home page"
   },
+  "footer": {
+    "linksLabel": "Footer links",
+    "contactHeading": "Contact",
+    "email": "Email:"
+  },
   "nav": {
     "main": "Main menu",
     "login": "Log in",
@@ -75,12 +80,18 @@
   },
   "admin": {
     "home": {
-      "outboxHeading": "Email",
       "queued": "Queued: {count}",
       "failed": "Failed: {count}",
-      "pagesHeading": "Admin pages",
-      "datesHeading": "Dates and deadlines",
-      "changeDates": "Change dates and deadlines"
+      "cards": {
+        "settings": "The Sæludagar days, the sign-up window and the course-choice deadline.",
+        "import": "Import the student list from a CSV file.",
+        "codes": "Send every student a new login code.",
+        "teachers": "Teachers, admins and students who manage events.",
+        "events": "Every event, who manages it and how many are signed up.",
+        "export": "A file for the office with attendance and chosen courses.",
+        "purge": "Delete all student data when Sæludagar are over.",
+        "audit": "Who changed sign-ups, attendance and course choices, and when."
+      }
     },
     "teachers": {
       "promoteHeading": "Promote a student to Event Manager",
@@ -233,6 +244,7 @@
   "format": {
     "dateTime": "{date}, {time}",
     "timeRange": "{start}–{end}",
+    "times": "{start}–{end}",
     "fee": "ISK {amount}",
     "free": "Free"
   },
@@ -280,6 +292,7 @@
   },
   "home": {
     "noDays": "The Sæludagar dates have not been set yet.",
+    "resultCount": "Events shown: {count}",
     "days": "Sæludagar: {days}",
     "allBrautir": "All brautir",
     "noEvents": "No events yet.",
@@ -361,8 +374,9 @@
     "fee": "Fee",
     "places": "Signed up",
     "draftNotice": "This event is a draft, and students cannot see it.",
-    "backToAll": "All events",
+    "back": "Back",
     "publish": "Publish",
+    "manage": "Manage",
     "mine": "Events you run",
     "none": "No events yet.",
     "title": "Event",
@@ -385,7 +399,6 @@
       "help": "This is how students will see the event.",
       "back": "Back to managing the event",
       "link": "Preview",
-      "cardHeading": "The card on the front page",
       "pageHeading": "The event page"
     },
     "delete": {
@@ -443,7 +456,7 @@
         "dayLimit": "The student is already signed up for {max} events on this day, which is the maximum for one day."
       },
       "links": {
-        "attendance": "Attendance list",
+        "attendance": "Mark attendance",
         "message": "Send an email",
         "print": "Print the list",
         "emails": "Emails"
@@ -573,21 +586,37 @@
   "info": {
     "intro": "Sæludagar are a few days in the school year when attendance is optional. The school runs events, and students sign up for the ones they want.",
     "datesHeading": "Dates",
-    "howHeading": "How it works",
-    "steps": {
-      "login": "You get a 6-digit code by email and log in with your kennitala and the code. If you lose the code, you can get a new one on the login page.",
-      "signup": "While sign-up is open, you sign up for up to {max} events, with at most {perDay} on one day. The events must not overlap in time, and some are only for students of certain brautir.",
-      "cancel": "While sign-up is open you can also cancel, and the place becomes free straight away.",
-      "attend": "You go to the event, and the Event Manager records your attendance.",
-      "choose": "Once your attendance is recorded, you give the absence points to a course on the \"Absence points\" page. You can change this until the deadline above."
-    },
-    "pointsHeading": "Absence points",
-    "points": "Each attendance at an event counts as {points} points in one course. At most {perCourse} points can be removed per course, in up to {max} courses ({total} points in total).",
-    "pointsOffice": "The site does not keep track of absence points itself. The school office enters the deductions into Inna after the deadline.",
-    "contactHeading": "Questions",
-    "contact": "Send questions about Sæludagar and the site to {email}.",
-    "privacyLink": "How the site handles personal data",
-    "toEvents": "See the events"
+    "faqHeading": "Questions",
+    "faq": {
+      "login": {
+        "q": "How do I log in to the site?",
+        "a": "You get a 6-digit login code in your email. To log in, you use your kennitala and the code. If you lose the code or it expires, you can ask for a new code on the login page."
+      },
+      "signup": {
+        "q": "How do I sign up for events?",
+        "a": "While sign-up is open, you can sign up for up to {max} events. You can only sign up for {perDay} events on the same day. Sign-ups must not overlap in time, and some events are only open to students of certain brautir."
+      },
+      "cancel": {
+        "q": "Can I cancel my sign-up for an event?",
+        "a": "Yes, you can cancel your sign-up for an event while sign-up is open. When you cancel, the place becomes free straight away and other students get a chance to sign up."
+      },
+      "attendance": {
+        "q": "How is attendance recorded?",
+        "a": "When you attend an event, the Event Manager records your attendance. Once your attendance is recorded, you can go to the \"Absence points\" page and choose the course you want to use the attendance for."
+      },
+      "points": {
+        "q": "How many absence points can I have removed?",
+        "a": "Each attendance at an event gives you {points} absence points to remove in one course. You can have at most {perCourse} absence points removed in each course and use attendances in up to {max} courses. That means you can use {total} absence points in total."
+      },
+      "change": {
+        "q": "Can I change which course I use the attendance for?",
+        "a": "Yes, you can change your choice on the \"Absence points\" page until the deadline shown on the site. When the deadline passes, changes are closed."
+      },
+      "inna": {
+        "q": "Are the absence points entered into Inna automatically?",
+        "a": "No, the site does not keep track of the absence points in Inna. After the deadline passes, the school office enters the deductions into Inna."
+      }
+    }
   },
   "privacy": {
     "lead": "This page explains what the Sæludagar site stores about you, what it is used for and what rights you have.",
@@ -644,7 +673,6 @@
     "save": "Save",
     "saved": "Saved.",
     "savedAll": "Attendance saved.",
-    "back": "Back to the event",
     "errors": {
       "closed": "Attendance can't be changed now.",
       "notSignedUp": "The student is no longer signed up for the event. Reload the page.",

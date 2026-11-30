@@ -1,20 +1,23 @@
 <%#
   BR-51: the printable participant list, a paper backup for the event day. Title, date, time and
   location, then each participant's name and braut with an empty box. The print stylesheet
-  (scss/_teacher.scss) hides everything else.
+  (scss/_teacher.scss) hides everything else. On screen the top is the management page's (§6).
 -%>
 <% const title = eventText(event, 'title'); -%>
 <%- include('../partials/header', { pageTitle: `${t('pages.print')}: ${title}` }) %>
 <div class="no-print">
-  <p><a href="/teacher/events/<%= event.id %>"><%= t('attendance.back') %></a></p>
-  <p class="alert"><%= t('print.hint') %></p>
+  <a class="back-link" href="/teacher/events/<%= event.id %>"><%- include('../partials/icon', { name: 'back' }) %><%= t('events.back') %></a>
+  <p class="eyebrow"><%= t('pages.print') %></p>
 </div>
 <h1><%= title %></h1>
 <p class="print-meta"><%= formatDate(event.event_date) %>, <%= formatTimeRange(event.start_time, event.end_time) %><br><%= event.location %></p>
-<p><%= t('print.count', { count: participants.length }) %></p>
+<p class="alert no-print"><%= t('print.hint') %></p>
+<section class="panel print-sheet">
+<p class="print-sheet__count"><%= t('print.count', { count: participants.length }) %></p>
 <% if (participants.length === 0) { -%>
 <p class="empty"><%= t('events.participants.none') %></p>
 <% } else { -%>
+<div class="table-wrap">
 <table class="table print-table">
   <thead>
     <tr>
@@ -33,5 +36,7 @@
     <% } -%>
   </tbody>
 </table>
+</div>
 <% } -%>
+</section>
 <%- include('../partials/footer') %>

@@ -12,6 +12,9 @@
   the default) from the page. The other list's choices travel as hidden fields, so using one list's
   controls keeps the other's (BR-64). The form's id lets public/js/card-signup.js keep it in place.
   The two menus share a name, so opening one closes the other, also without JavaScript.
+  public/js/live-search.js follows the search field as the person types (BR-63): it fills the list
+  named by `data-live-search` and swaps the kept fields, the chips and the "Sía" button's text, so
+  those three have wrappers that are always rendered, also when empty.
 -%>
 <%
   const filters = values.filters ?? {};
@@ -39,16 +42,18 @@
   if (values.sort !== sorts[0]) chips.push([t('home.active.sort', { sort: t(`home.sort.${values.sort}`) }), names.sort]);
   const filterCount = Object.keys(filters).length + (values.braut ? 1 : 0);
 -%>
-<form class="browse" method="get" action="/<%= hash %>" id="<%= id %>-browse" role="search" aria-label="<%= label %>">
-  <% for (const [key, value] of kept) { -%>
-  <input type="hidden" name="<%= key %>" value="<%= value %>">
-  <% } -%>
+<form class="browse" method="get" action="/<%= hash %>" id="<%= id %>-browse" role="search" aria-label="<%= label %>" data-live-search="<%= id %>">
+  <div class="browse__kept" data-browse-kept>
+    <% for (const [key, value] of kept) { -%>
+    <input type="hidden" name="<%= key %>" value="<%= value %>">
+    <% } -%>
+  </div>
   <div class="browse__controls">
     <label class="visually-hidden" for="<%= id %>-search"><%= t('home.searchLabel') %></label>
     <input class="field__input browse__search" id="<%= id %>-search" type="search" name="<%= names.search %>" value="<%= values.search %>" maxlength="100" placeholder="<%= t('home.searchPlaceholder') %>">
     <button type="submit" class="button"><%= t('home.search') %></button>
     <% if (filterable) { -%>
-    <details class="browse__menu" name="<%= id %>-menu">
+    <details class="browse__menu" name="<%= id %>-menu" data-browse-filter>
       <summary class="button button--secondary"><%= t('home.filter') %><% if (filterCount > 0) { %> (<%= filterCount %>)<% } %></summary>
       <div class="browse__panel browse__panel--wide">
         <fieldset class="browse__fieldset">
@@ -115,14 +120,16 @@
       </div>
     </details>
   </div>
-  <% if (chips.length > 0) { -%>
-  <ul class="chips" aria-label="<%= t('home.active.label') %>">
-    <% for (const [text, key] of chips) { -%>
-    <li class="chip"><span><%= text %></span> <a class="chip__clear" href="<%= without(key) %>"><%- include('icon', { name: 'close' }) %><span class="visually-hidden"><%= t('home.active.clear', { choice: text }) %></span></a></li>
+  <div class="browse__chips" data-browse-chips>
+    <% if (chips.length > 0) { -%>
+    <ul class="chips" aria-label="<%= t('home.active.label') %>">
+      <% for (const [text, key] of chips) { -%>
+      <li class="chip"><span><%= text %></span> <a class="chip__clear" href="<%= without(key) %>"><%- include('icon', { name: 'close' }) %><span class="visually-hidden"><%= t('home.active.clear', { choice: text }) %></span></a></li>
+      <% } -%>
+      <% if (chips.length > 1) { -%>
+      <li><a href="<%= without(...own) %>"><%= t('home.clearAll') %></a></li>
+      <% } -%>
+    </ul>
     <% } -%>
-    <% if (chips.length > 1) { -%>
-    <li><a href="<%= without(...own) %>"><%= t('home.clearAll') %></a></li>
-    <% } -%>
-  </ul>
-  <% } -%>
+  </div>
 </form>

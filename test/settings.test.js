@@ -64,16 +64,19 @@ describe('admin settings (BR-54)', () => {
     assert.match(page.html, /id="choiceDeadlineTime" name="choiceDeadlineTime" type="time" value="16:00"/);
   });
 
-  test('§6: the admin home shows the current dates and windows, in both languages', async () => {
+  test('§6: the admin home no longer shows the dates, and Upplýsingar shows them, in both languages', async () => {
     const home = await admin.get('/admin');
-    assert.match(home.html, /<dd>11\. mars 2027<\/dd>/);
-    assert.match(home.html, /<dt>Skráning opnar<\/dt>\s*<dd>15\. febrúar 2027, kl\. 12:00<\/dd>/);
-    assert.match(home.html, /<dt>Frestur til að velja áfanga<\/dt>\s*<dd>20\. mars 2027, kl\. 16:00<\/dd>/);
+    assert.doesNotMatch(home.html, /<dl class="facts">|<h2>Dagsetningar og frestir<\/h2>|15\. febrúar 2027|20\. mars 2027/);
+    const info = await admin.get('/info');
+    assert.match(info.html, /<dd>11\. mars 2027<\/dd>/);
+    assert.match(info.html, /<dt>Skráning opnar<\/dt>\s*<dd>15\. febrúar 2027, kl\. 12:00<\/dd>/);
+    assert.match(info.html, /<dt>Frestur til að velja áfanga<\/dt>\s*<dd>20\. mars 2027, kl\. 16:00<\/dd>/);
 
-    await admin.post('/language', { lang: 'en', returnTo: '/admin' });
-    const english = await admin.get('/admin');
+    await admin.post('/language', { lang: 'en', returnTo: '/info' });
+    const english = await admin.get('/info');
     assert.match(english.html, /<dt>Sign-up closes<\/dt>\s*<dd>1 March 2027, 23:59<\/dd>/);
     assert.match(english.html, /<dd>11 March 2027<\/dd>/);
+    assert.doesNotMatch((await admin.get('/admin')).html, /<dl class="facts">/);
     await admin.post('/language', { lang: 'is', returnTo: '/admin' });
   });
 
@@ -99,7 +102,7 @@ describe('admin settings (BR-54)', () => {
   test('BR-54: emptying both fields clears that time', async () => {
     await admin.post('/admin/settings', { action: 'save-times', ...TIMES, choiceDeadlineDate: '', choiceDeadlineTime: '' });
     assert.equal(stored().choice_deadline_at, null);
-    assert.match((await admin.get('/admin')).html, /<dt>Frestur til að velja áfanga<\/dt>\s*<dd>Ekki skráð<\/dd>/);
+    assert.match((await admin.get('/info')).html, /<dt>Frestur til að velja áfanga<\/dt>\s*<dd>Ekki skráð<\/dd>/);
   });
 
   test('BR-55: the page refuses a deadline that would make the automatic purge run at once', async () => {

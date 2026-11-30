@@ -532,7 +532,7 @@ describe('"Tilkynningar" (BR-50, BR-73)', () => {
     queue(id, 'Seinni tilkynning', '<script>alert(1)</script>', '2027-03-02T09:30:00Z');
     for (const browser of [extra.asta, as.teacher, as.coteacher, extra.admin]) {
       const html = (await browser.get(`/events/${id}`)).html;
-      assert.match(html, /<h2 id="description-heading">Lýsing<\/h2>[\s\S]*?<\/section>\s*<section class="event-box" aria-labelledby="messages-heading">/, 'directly below the description');
+      assert.match(html, /<h2 id="description-heading">Lýsing<\/h2>\s*<dl class="facts event__facts">[\s\S]*?<\/dl>\s*<div class="event__description">[^<]*<\/div>\s*<\/section>\s*<section class="event-box" aria-labelledby="messages-heading">/, 'directly below "Lýsing", with its facts and description');
       const part = section(html);
       assert.match(part, /<h2 id="messages-heading">Tilkynningar<\/h2>/);
       const subjects = [...part.matchAll(/<h3 class="announcement__subject">([^<]*)<\/h3>/g)].map((m) => m[1]);
@@ -588,6 +588,38 @@ describe('"Tilkynningar" (BR-50, BR-73)', () => {
   });
 });
 
+describe('the look of the management page and its tools (§6)', () => {
+  test('§6: the management page has "Til baka", the facts in a box, and "Skrá Mætingu" first among the tools', async () => {
+    const id = event({ title_is: 'Gönguferð', location: 'Elliðaárdalur' });
+    register(id, 'asta');
+    const page = (await as.teacher.get(`/teacher/events/${id}`)).html;
+    assert.match(page, /<a class="back-link" href="\/#managed-events">[\s\S]*?Til baka<\/a>/);
+    assert.match(page, /<section class="panel manage__summary">[\s\S]*?<p class="eyebrow">Umsjón viðburðar<\/p>\s*<h1>Gönguferð<\/h1>[\s\S]*?<dd>Elliðaárdalur<\/dd>[\s\S]*?>Breyta<\/a>[\s\S]*?>Forskoða<\/a>/);
+    const tools = [...page.matchAll(/<a class="button[^"]*" href="(?:\/teacher\/events\/\d+\/(?:attendance|message|print)|#emails)">([^<]+)<\/a>/g)].map((m) => m[1]);
+    assert.deepEqual(tools, ['Skrá Mætingu', 'Senda póst', 'Prenta lista', 'Netföng']);
+    assert.match(page, /<section class="panel" id="emails" aria-labelledby="emails-heading">/, '"Netföng" still leads to the emails');
+    assert.match(page, /<section class="panel panel--danger" id="delete"/);
+
+    const english = site.browser();
+    await english.login(teacher.kennitala, teacher.code);
+    await english.post('/language', { lang: 'en', returnTo: '/' });
+    assert.match((await english.get(`/teacher/events/${id}`)).html, />Mark attendance<\/a>/);
+  });
+
+  test('§6: the attendance, message and print pages go back to the management page, with the page\'s name over the title', async () => {
+    const id = event({ title_is: 'Gönguferð', location: 'Elliðaárdalur' });
+    register(id, 'asta');
+    for (const [url, name] of [['attendance', 'Mæting'], ['message', 'Senda póst á þátttakendur'], ['print', 'Þátttakendalisti']]) {
+      const page = (await as.teacher.get(`/teacher/events/${id}/${url}`)).html;
+      assert.match(page, new RegExp(`<a class="back-link" href="/teacher/events/${id}">[\\s\\S]*?Til baka</a>`), url);
+      assert.match(page, new RegExp(`<p class="eyebrow">${name}</p>\\s*(?:</div>\\s*)?<h1>Gönguferð</h1>`), url);
+    }
+    for (const url of ['attendance', 'message']) {
+      assert.match((await as.teacher.get(`/teacher/events/${id}/${url}`)).html, /<p class="manage-head__meta">11\. mars 2027, kl\. 10:00–12:00 · Elliðaárdalur<\/p>/, url);
+    }
+  });
+});
+
 describe('the printable list (BR-51)', () => {
   test('BR-51: the event\'s details, then each participant\'s name and braut with an empty box, and nothing more about them', async () => {
     const id = event({ title_is: 'Gönguferð', location: 'Elliðaárdalur' });
@@ -597,7 +629,10 @@ describe('the printable list (BR-51)', () => {
     const rows = [...page.matchAll(/<tr>\s*<td>([^<]+)<\/td>\s*<td>([^<]*)<\/td>\s*<td class="print-table__box"><span class="print-box"><\/span><\/td>/g)]
       .map((m) => [m[1], m[2]]);
     assert.deepEqual(rows, [['Ásta Prófun', 'Starfsbraut'], ['Bjarni Prófun', ''], ['Örn Prófun', 'Rafmagnsbraut']]);
-    assert.doesNotMatch(page, /@example\.is|Kennitala/);
+    // The page's own content; the footer carries the site's contact address (BR-58).
+    const main = /<main[\s\S]*<\/main>/.exec(page)[0];
+    assert.doesNotMatch(main, /@example\.is|Kennitala/);
+    assert.doesNotMatch(page, /Kennitala/);
     assert.match(page, /<div class="no-print">/);
     assert.equal((await as.other.get(`/teacher/events/${id}/print`)).status, 403);
   });

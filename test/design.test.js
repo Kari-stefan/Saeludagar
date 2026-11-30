@@ -203,8 +203,8 @@ describe('the front page and the new pages (BR-62 to BR-64, §6)', () => {
     assert.deepEqual(titles(page.mine), ['Bíóferð']);
     assert.deepEqual(titles(page.others), ['Ökuskóli']);
     // Each form carries the other list's choices, so using one keeps the other.
-    assert.match(page.mine, /<form class="browse" method="get" action="\/#mine-events"[^>]*>\s*<input type="hidden" name="q" value="öku">\s*<input type="hidden" name="sort" value="fee-desc">/);
-    assert.match(page.others, /<form class="browse" method="get" action="\/#other-events"[^>]*>\s*<input type="hidden" name="mq" value="bíó">/);
+    assert.match(page.mine, /<form class="browse" method="get" action="\/#mine-events"[^>]*>\s*<div class="browse__kept" data-browse-kept>\s*<input type="hidden" name="q" value="öku">\s*<input type="hidden" name="sort" value="fee-desc">/);
+    assert.match(page.others, /<form class="browse" method="get" action="\/#other-events"[^>]*>\s*<div class="browse__kept" data-browse-kept>\s*<input type="hidden" name="mq" value="bíó">/);
     assert.match(page.mine, /<a class="chip__clear" href="\/\?q=%C3%B6ku&amp;sort=fee-desc#mine-events">/, 'clearing own search keeps the other list\'s');
     assert.match(page.others, /<a href="\/\?mq=b%C3%AD%C3%B3#other-events">Hreinsa allt<\/a>/);
 
@@ -269,6 +269,17 @@ describe('the front page and the new pages (BR-62 to BR-64, §6)', () => {
     assert.match(guest, /<a class="button button--small" href="\/login">Innskráning<\/a>/);
   });
 
+  test('§6: the header is as wide as the window, and its actions are in the order login, language, theme', async () => {
+    for (const browser of [as.jona, as.guest]) {
+      const html = (await browser.get('/info')).html;
+      assert.match(html, /<div class="site-header__inner">/, 'no container class: the bar spans the window');
+      assert.doesNotMatch(html, /class="container site-header__inner"/);
+      const bar = /<div class="site-header__actions">([\s\S]*?)<details class="menu">/.exec(html)[1];
+      const order = [bar.search(/Útskráning|Innskráning/), bar.search(/action="\/language"/), bar.search(/action="\/theme"/)];
+      assert.ok(order.every((at) => at >= 0) && order[0] < order[1] && order[1] < order[2], JSON.stringify(order));
+    }
+  });
+
   test('§6: the logo and the menu script are served from the site, and the logo holds no script', async () => {
     const logo = await fetch(`${site.baseUrl}/img/logo.svg`);
     assert.equal(logo.status, 200);
@@ -278,23 +289,63 @@ describe('the front page and the new pages (BR-62 to BR-64, §6)', () => {
     assert.equal((await fetch(`${site.baseUrl}/js/menu.js`)).status, 200);
   });
 
-  test('§6: Upplýsingar explains the site with the current dates, in both languages', async () => {
+  test('§6: Upplýsingar has the two columns with their landmarks and headings, and the four dates', async () => {
     site.db.prepare('UPDATE settings SET signup_opens_at = ?, signup_closes_at = ?, choice_deadline_at = ?')
       .run('2027-02-15T12:00:00Z', '2027-03-08T16:00:00Z', '2027-03-20T16:00:00Z');
     const html = (await as.guest.get('/info')).html;
     assert.match(html, /<h1>Upplýsingar<\/h1>/);
-    assert.match(html, /<dd>11\. mars - 12\. mars 2027<\/dd>/);
-    assert.match(html, /<dd>15\. febrúar 2027, kl\. 12:00<\/dd>/);
-    assert.match(html, /allt að 4 viðburði/);
-    assert.match(html, /gildir sem 4 stig í einum áfanga\. Hægt er að fá að hámarki 4 stig dregin frá í hverjum áfanga, í allt að 4 áföngum \(samtals 16 stig\)\./);
-    assert.match(html, /href="mailto:sambandi@example\.is"/, 'the contact address is the setting (BR-58)');
+    assert.match(html, /<div class="info">\s*<div class="info__left">\s*<section class="panel info__about">\s*<h1>/);
+    assert.match(html, /<section class="panel info__dates" aria-labelledby="dates-heading">\s*<h2 id="dates-heading">Dagsetningar<\/h2>\s*<dl class="facts">/);
+    assert.match(html, /<section class="panel info__faq" aria-labelledby="faq-heading">\s*<h2 id="faq-heading">Spurningar<\/h2>/);
+    assert.equal(html.match(/<h1[ >]/g).length, 1);
+    assert.match(html, /<dt>Sæludagar<\/dt>\s*<dd>11\. mars - 12\. mars 2027<\/dd>/, 'the days as a range');
+    assert.match(html, /<dt>Skráning opnar<\/dt>\s*<dd>15\. febrúar 2027, kl\. 12:00<\/dd>/);
+    assert.match(html, /<dt>Skráningu lýkur<\/dt>\s*<dd>8\. mars 2027, kl\. 16:00<\/dd>/);
+    assert.match(html, /<dt>Frestur til að velja áfanga<\/dt>\s*<dd>20\. mars 2027, kl\. 16:00<\/dd>/);
     assert.doesNotMatch(html, /atburð/i);
+  });
+
+  test('§6: Upplýsingar shows the seven questions and answers of the brief word for word, closed at first', async () => {
+    const html = (await as.guest.get('/info')).html;
+    const expected = [
+      ['Hvernig skrái ég mig inn á vefinn?', 'Þú færð 6 stafa innskráningarkóða í tölvupóstinn þinn. Til að skrá þig inn notarðu kennitöluna þína og kóðann. Ef þú týnir kóðanum eða hann rennur út geturðu óskað eftir nýjum kóða á innskráningarsíðunni.'],
+      ['Hvernig skrái ég mig á viðburði?', 'Á meðan skráning er opin geturðu skráð þig á allt að 4 viðburði. Þú getur þó aðeins skráð þig á 2 viðburði sama dag. Skráningar mega ekki skarast í tíma og sumir viðburðir eru eingöngu í boði fyrir nemendur á ákveðnum brautum.'],
+      ['Get ég afskráð mig af viðburði?', 'Já, þú getur afskráð þig af viðburði á meðan skráning er opin. Þegar þú afskráir þig losnar plássið strax og öðrum nemendum gefst kostur á að skrá sig.'],
+      ['Hvernig er mæting skráð?', 'Þegar þú mætir á viðburð skráir viðburðastjóri mætinguna þína. Eftir að mæting hefur verið skráð geturðu farið á síðuna „Fjarvistastig“ og valið þann áfanga sem þú vilt nýta mætinguna fyrir.'],
+      ['Hversu mörg fjarvistastig get ég fengið dregin frá?', 'Hver mæting á viðburð gefur þér 4 fjarvistastig til frádráttar í einum áfanga. Þú getur fengið að hámarki 4 fjarvistastig dregin frá í hverjum áfanga og nýtt mætingar í allt að 4 áföngum. Það þýðir að þú getur nýtt samtals 16 fjarvistastig.'],
+      ['Get ég breytt því hvaða áfanga ég nýti mætinguna í?', 'Já, þú getur breytt vali þínu á síðunni „Fjarvistastig“ fram að þeim fresti sem gefinn er upp á vefnum. Þegar fresturinn rennur út lokast fyrir breytingar.'],
+      ['Eru fjarvistastigin færð sjálfkrafa inn í Innu?', 'Nei, vefurinn heldur ekki utan um fjarvistastigin í Innu. Eftir að fresturinn rennur út sér skrifstofa skólans um að færa frádráttinn inn í Innu.'],
+    ];
+    const items = [...html.matchAll(/<details class="faq__item">([\s\S]*?)<\/details>/g)].map((m) => m[1]);
+    assert.equal(items.length, 7);
+    assert.equal((html.match(/<details class="faq__item"/g) ?? []).length, 7);
+    assert.doesNotMatch(html, /<details class="faq__item"[^>]* open/, 'all closed at first');
+    assert.doesNotMatch(html, /<details class="faq__item"[^>]* name=/, 'no shared name: several can be open');
+    items.forEach((item, i) => {
+      assert.match(item, new RegExp(`^\\s*<summary class="faq__question"><span class="faq__text">${expected[i][0].replace(/[?]/g, '\\?')}</span><span class="faq__sign faq__sign--closed" aria-hidden="true">\\+</span><span class="faq__sign faq__sign--open" aria-hidden="true">\u2212</span></summary>`));
+      assert.ok(item.includes(`<div class="faq__answer"><p>${expected[i][1]}</p></div>`), `answer ${i + 1}`);
+    });
+  });
+
+  test('§6: Upplýsingar no longer has the steps, the points text, the contact section or the "Skoða viðburði" button, and has no mailto outside the footer', async () => {
+    const html = (await as.guest.get('/info')).html;
+    assert.doesNotMatch(html, /Skoða viðburði|Svona virkar þetta|class="steps"|Sendu spurningar um Sæludaga|Svona fer vefurinn með persónuupplýsingar/);
+    assert.doesNotMatch(html.replace(/<footer[\s\S]*<\/footer>/, ''), /mailto:/);
+    assert.equal(html.match(/<h2[ >]/g).length, 2, 'only "Dagsetningar" and "Spurningar"');
+  });
+
+  test('§6: Upplýsingar in English shows the English text and the numbers from the rules', async () => {
+    site.db.prepare('UPDATE settings SET signup_opens_at = ?').run('2027-02-15T12:00:00Z');
     const english = site.browser();
     await english.post('/language', { lang: 'en', returnTo: '/info' });
     const en = (await english.get('/info')).html;
     assert.match(en, /<h1>Information<\/h1>/);
-    assert.match(en, /up to 4 events/);
+    assert.match(en, /<h2 id="faq-heading">Questions<\/h2>/);
+    assert.match(en, /<span class="faq__text">How do I sign up for events\?<\/span>/);
+    assert.match(en, /sign up for up to 4 events\. You can only sign up for 2 events on the same day/);
+    assert.match(en, /Each attendance at an event gives you 4 absence points[\s\S]*at most 4 absence points removed in each course[\s\S]*up to 4 courses\. That means you can use 16 absence points in total/);
     assert.match(en, /<dd>15 February 2027, 12:00<\/dd>/);
+    assert.doesNotMatch(en, /Skoða viðburði|Spurningar/);
   });
 
   test('§6: the login pages have a back link, and the browser checks the format before sending', async () => {

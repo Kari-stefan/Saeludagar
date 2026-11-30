@@ -81,7 +81,7 @@ There is no linter, formatter, type checker or coverage tool in this repository.
 
 ## Styles
 
-- Write SCSS in `scss/`. `scss/main.scss` is only a list of `@use` lines. Each partial holds one area: `_tokens.scss` (custom properties), `_base.scss` (element defaults), `_layout.scss` (header, footer, drawer), `_forms.scss` (forms, buttons, messages, and the shared `.panel` and `.back-link`), `_tables.scss`, `_events.scss` (front page, cards, event pages), `_pages.scss` (login and info pages), `_teacher.scss` (attendance, print list).
+- Write SCSS in `scss/`. `scss/main.scss` is only a list of `@use` lines. Each partial holds one area: `_tokens.scss` (custom properties), `_base.scss` (element defaults), `_layout.scss` (header, footer, drawer), `_forms.scss` (forms, buttons, messages, and the shared `.panel` and `.back-link`), `_tables.scss`, `_events.scss` (front page, cards, event pages), `_pages.scss` (login and info pages), `_teacher.scss` (an event's management, attendance, message and print pages, and the event dialog).
 - Take every colour from a token: `var(--color-primary)`. Hex and `rgb()` values appear only in `scss/_tokens.scss`. No test enforces this; keep it by hand. Reason: both modes get the same tokens.
 - Light and dark mode: `:root` takes the light tokens and `:root[data-theme="dark"]` the dark ones (mixins `light` and `dark` in `scss/_tokens.scss`). The site does not follow `prefers-color-scheme`. Add a new colour to both mixins.
 - Use `rem` for sizes and spacing, `var(--space-1)` to `var(--space-6)` for gaps, and `px` for borders, radii and `--tap-target` (44px). Write mobile first with `min-width` queries in `rem` (22.5, 30, 36, 40, 48, 56, 72). Name classes in BEM style (`points__counter`, `button--small`).

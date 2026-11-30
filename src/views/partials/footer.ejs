@@ -1,7 +1,29 @@
   </main>
+  <%#
+    §6, BR-58: the footer, laid out like the school's own (fb.is): one rounded red panel with the
+    logo, the site's links and the contact address. Only what the settings hold is shown. It takes no
+    CSRF token, so a guest's page never starts a session (BR-70).
+  -%>
   <footer class="site-footer">
-    <div class="container">
-      <p><%= siteTitle %> · <a href="/privacy"><%= t('pages.privacy') %></a></p>
+    <div class="site-footer__panel">
+      <div class="site-footer__logo"><img src="/img/logo.svg" alt="" width="227" height="170"></div>
+      <div class="site-footer__block">
+        <p class="site-footer__heading"><%= locals.schoolName || t('site.name') %></p>
+        <nav aria-label="<%= t('footer.linksLabel') %>">
+          <ul class="site-footer__links">
+            <li><a href="/"><%= t('nav.home') %></a></li>
+            <li><a href="/info"><%= t('nav.info') %></a></li>
+            <li><a href="/privacy"><%= t('pages.privacy') %></a></li>
+          </ul>
+        </nav>
+      </div>
+      <% if (locals.contactEmail) { -%>
+      <div class="site-footer__block">
+        <p class="site-footer__heading"><%= t('footer.contactHeading') %></p>
+        <p><%= t('footer.email') %> <a href="mailto:<%= contactEmail %>"><%= contactEmail %></a></p>
+      </div>
+      <% } -%>
+      <p class="site-footer__bottom"><%= siteTitle %></p>
     </div>
   </footer>
 </body>

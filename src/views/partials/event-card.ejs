@@ -5,7 +5,8 @@
   `signedUp` (this student's sign-ups, by event id) decide which of them shows. The server checks
   every rule again, and says why when it refuses (BR-34). A student an event with brautir is not
   for gets no "Skrá" (BR-24). The summary is the short description (BR-20), or the start of the
-  description for an event saved without one. The button's autocomplete="off" stops
+  description for an event saved without one. The date, the time and the place are three lines,
+  the time without "kl." (§11). The button's autocomplete="off" stops
   Firefox bringing it back disabled after a reload, since card-signup.js disables it while it sends.
 -%>
 <%
@@ -26,7 +27,11 @@
   <img class="event-card__image" src="<%= event.image_file ? `/uploads/${event.image_file}` : '/img/default-event.svg' %>" alt="<%= title %>" loading="lazy">
   <div class="event-card__body">
     <h<%= level %> class="event-card__title"><%= title %></h<%= level %>>
-    <p class="event-card__meta"><%= formatDate(event.event_date) %>, <%= formatTimeRange(event.start_time, event.end_time) %><br><%= event.location %></p>
+    <p class="event-card__meta">
+      <span class="event-card__date"><%= formatDate(event.event_date) %></span>
+      <span class="event-card__time"><%= formatTimes(event.start_time, event.end_time) %></span>
+      <span class="event-card__place"><%= event.location %></span>
+    </p>
     <% if (event.brautir.length > 0) { -%>
     <p class="event-card__brautir"><%= t('events.onlyFor', { brautir: event.brautir.join(', ') }) %></p>
     <% } -%>

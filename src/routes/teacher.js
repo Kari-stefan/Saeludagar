@@ -56,8 +56,8 @@ function idList(value) {
   return sent.map(Number).filter(Number.isSafeInteger);
 }
 
-// A request from a page's script (the attendance list, the "Nýr viðburður" dialog), which wants a
-// JSON answer instead of a page.
+// A request from a page's script (the attendance list, the event dialogs), which wants a JSON
+// answer instead of a page.
 const wantsJson = (req) => Boolean(req.get('Accept')?.includes('application/json'));
 
 // Mounted at /teacher; event managers and admins only (BR-67).
@@ -82,10 +82,16 @@ export function teacherRouter({ config, db }) {
     event,
     values,
     errors,
-    access: req.eventAccess ?? 'owner',
-    candidates: event && req.eventAccess === 'owner' ? coteacherCandidates(db, event) : [],
-    ownerChoices: event && req.user.isAdmin ? ownerCandidates(db, event) : null, // BR-72: admins only
   });
+
+  // A form that came back with errors: the form page again, or, for the event dialogs (§6), the
+  // messages as JSON, for the script to show next to the fields. That keeps what was entered and
+  // the chosen images.
+  const refuseForm = (req, res, render, errors) => {
+    if (!wantsJson(req)) return render(errors);
+    const messages = Object.fromEntries(Object.entries(errors).map(([field, key]) => [field, res.locals.t(key, { max: MAX_IMAGES_PER_EVENT })]));
+    return res.status(400).json({ ok: false, errors: messages });
+  };
 
   router.get('/events/new', (req, res) => renderForm(req, res, 200, { values: { brautir: [] } }));
 
@@ -108,11 +114,7 @@ export function teacherRouter({ config, db }) {
   // the fields, which keeps what was entered and the chosen images.
   router.post('/events/new', readImages, verifyCsrf, async (req, res) => {
     const { values, errors } = validateEvent(req.body ?? {}, formOptions());
-    const refuse = (found) => {
-      if (!wantsJson(req)) return renderForm(req, res, 400, { values, errors: found });
-      const messages = Object.fromEntries(Object.entries(found).map(([field, key]) => [field, res.locals.t(key, { max: MAX_IMAGES_PER_EVENT })]));
-      return res.status(400).json({ ok: false, errors: messages });
-    };
+    const refuse = (found) => refuseForm(req, res, (shown) => renderForm(req, res, 400, { values, errors: shown }), found);
     const uploaded = uploadedImages(req);
     if (uploaded.error) errors.images = uploaded.error;
     if (Object.keys(errors).length > 0) return refuse(errors);
@@ -138,18 +140,20 @@ export function teacherRouter({ config, db }) {
     renderForm(req, res, 200, { event: req.event, values: req.event });
   });
 
-  // BR-28: a published event stays editable; the maximum cannot go below the sign-ups.
+  // BR-28: a published event stays editable; the maximum cannot go below the sign-ups. The
+  // management page's "Breyta" dialog (§6) posts here too and wants JSON, as the new-event dialog does.
   router.post('/events/:id/edit', access('editor'), readImages, verifyCsrf, async (req, res) => {
     const { event } = req;
     const body = req.body ?? {};
     const { values, errors } = validateEvent(body, { ...formOptions(event), signups: event.signups });
+    const refuse = (found) => refuseForm(req, res, (shown) => renderForm(req, res, 400, { event, values, errors: shown }), found);
     // New images go after the saved ones; the ticked saved ones are dropped (BR-27).
     const uploaded = uploadedImages(req);
     const removeImages = idList(body.remove_images);
     const kept = event.images.filter((image) => !removeImages.includes(image.id)).length;
     if (uploaded.error) errors.images = uploaded.error;
     else if (kept + uploaded.images.length > MAX_IMAGES_PER_EVENT) errors.images = 'events.errors.tooManyImages';
-    if (Object.keys(errors).length > 0) return renderForm(req, res, 400, { event, values, errors });
+    if (Object.keys(errors).length > 0) return refuse(errors);
 
     const files = await saveImages(uploaded.images);
     let result;
@@ -161,10 +165,11 @@ export function teacherRouter({ config, db }) {
     }
     if (result.error) {
       await deleteImages(files);
-      return renderForm(req, res, 400, { event, values, errors: { [result.field]: result.error } });
+      return refuse({ [result.field]: result.error });
     }
     await deleteImages(result.removed);
     setFlash(req, 'success', 'events.saved');
+    if (wantsJson(req)) return res.json({ ok: true });
     res.redirect(303, `/teacher/events/${event.id}`);
   });
 
@@ -265,15 +270,22 @@ export function teacherRouter({ config, db }) {
     };
   }
 
+  // §6: everything about one event. "Breyta" opens the event dialog, which needs what the edit
+  // form needs. The co-teacher box is for the owner or an admin, "Færa umsjón" for admins only
+  // (BR-72); the POST handler below checks both again.
   router.get('/events/:id', access('editor'), (req, res) => {
-    const participants = eventParticipants(db, req.event.id);
-    const search = searchStudentsForEvent(db, req.event.id, req.query.search);
+    const { event } = req;
+    const participants = eventParticipants(db, event.id);
+    const search = searchStudentsForEvent(db, event.id, req.query.search);
     res.render('teacher/event', {
-      event: req.event,
+      ...formOptions(event),
+      event,
       access: req.eventAccess,
       participants,
       studentSearch: search.search,
       studentResults: search.students,
+      candidates: req.eventAccess === 'owner' ? coteacherCandidates(db, event) : [],
+      ownerChoices: req.user.isAdmin ? ownerCandidates(db, event) : null,
     });
   });
 
@@ -312,7 +324,7 @@ export function teacherRouter({ config, db }) {
       const result = moveEvent(db, event, ownerId);
       if (result.ok) setFlash(req, 'success', 'events.transfer.moved', { name: result.owner.name });
       else setFlash(req, 'error', result.error);
-      return res.redirect(303, `${back}/edit#owner`);
+      return res.redirect(303, `${back}#owner`);
     }
 
     if (body.action === 'delete') {
@@ -336,7 +348,7 @@ export function teacherRouter({ config, db }) {
     } else if (body.action === 'remove-coteacher' && removeCoteacher(db, event, teacherId)) {
       setFlash(req, 'success', 'events.coteacherRemoved');
     }
-    res.redirect(303, `${back}/edit#coteachers`);
+    res.redirect(303, `${back}#coteachers`);
   });
 
   return router;

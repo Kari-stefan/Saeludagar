@@ -118,7 +118,7 @@ Run it in Firefox and in Safari, on a desktop and in each browser's responsive o
 - [ ] Focus stays inside the open mobile menu, and Escape returns it to the menu button.
 - [ ] The "Nýr viðburður" dialog (`<dialog>`) opens, keeps focus inside and closes with Escape.
 - [ ] The date and time fields can be used with the keyboard and show where focus is.
-- [ ] The image gallery's arrows, and its sideways scrolling.
+- [ ] The image gallery's arrows, which go round the way they point (also from the last image to the first and back), and its sideways scrolling.
 - [ ] The file field with several images, with a preview of each and a working remove button.
 - [ ] Copying the participants' emails to the clipboard.
 - [ ] The attendance checklist on a phone: ticking and the tap targets.
