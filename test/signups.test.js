@@ -132,7 +132,7 @@ describe('signing up and cancelling (BR-31 to BR-36, BR-43)', () => {
     assert.deepEqual(signupsOf(restricted), [students.pall.id]);
   });
 
-  test('BR-24: a student the event is not for still sees it, marked "Aðeins fyrir", with no "Skrá" on the card or the event page', async () => {
+  test('BR-24, BR-66: a student the event is not for still sees it, marked "Aðeins fyrir", with no "Skrá" on the card or the event page', async () => {
     const restricted = event({ title_is: 'Starfsbrautarferð', brautir: ['Starfsbraut'] });
     const cardOf = (html) => new RegExp(`<article class="event-card">(?:(?!</article>)[\\s\\S])*?Starfsbrautarferð[\\s\\S]*?</article>`).exec(html)?.[0];
     for (const who of ['jona', 'sara']) {

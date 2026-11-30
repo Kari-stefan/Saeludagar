@@ -530,7 +530,7 @@ The run of 30 November 2026, after milestone 10 (a 4-core cloud machine, Node.js
 | Front page | 1,000 | 13 ms | 56 ms | 144 ms |
 | Sign-up | 6,000 | 6 ms | 34 ms | 146 ms |
 
-The milestone 9 code, run on the same machine that day, gave 10 ms and 36 ms (p50 and p95) for the front page and 4 ms and 21 ms for a sign-up, so this run is slower. The difference comes from the test, not from what the live site does. Express keeps compiled page templates only when the process itself has `NODE_ENV=production`; the test sets that in the site's settings only, so its server compiles the templates again for every request, and milestone 10 made them larger. Run as the live server runs, with `NODE_ENV=production npm run loadtest`, milestone 10 gave 9 ms and 23 ms for the front page and 4 ms and 14 ms for a sign-up, and the milestone 9 code 10 ms and 55 ms, and 4 ms and 29 ms. Milestone 10 did not slow the site.
+The numbers vary from run to run on a shared cloud machine; the table shows the first of three runs of the milestone 10 code that day. The three gave 13, 16 and 9 ms (p50) and 56, 67 and 23 ms (p95) for the front page, and 6, 8 and 4 ms (p50) and 34, 43 and 14 ms (p95) for a sign-up. Two runs of the milestone 9 code on the same machine gave 10 and 10 ms (p50) and 36 and 55 ms (p95) for the front page, and 4 and 4 ms (p50) and 21 and 29 ms (p95) for a sign-up. The ranges overlap, so these runs show no clear slowdown from milestone 10, but they are too few to rule out a small one.
 
 ## Data protection
 
