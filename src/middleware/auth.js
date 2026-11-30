@@ -6,9 +6,10 @@ export const STUDENT_SESSION_MS = 2 * 60 * 60 * 1000;
 export const TEACHER_SESSION_MS = 12 * 60 * 60 * 1000;
 
 // Reads the logged-in user from the database on every request, so deactivation and admin-flag
-// changes take effect at once (BR-11). Sets req.user, or null for a guest.
+// changes take effect at once (BR-11). Sets req.user, or null for a guest. A student's braut
+// decides which events the pages offer "Skrá" for (BR-24).
 export function loadUser(db) {
-  const userById = db.prepare('SELECT id, role, is_admin, is_event_manager, name, active FROM users WHERE id = ?');
+  const userById = db.prepare('SELECT id, role, is_admin, is_event_manager, name, braut, active FROM users WHERE id = ?');
   return (req, res, next) => {
     const { userId } = req.session;
     const row = userId ? userById.get(userId) : undefined;
@@ -19,6 +20,7 @@ export function loadUser(db) {
         isAdmin: row.is_admin === 1,
         canManageEvents: row.is_event_manager === 1,
         name: row.name,
+        braut: row.braut,
       };
     } else {
       if (userId) {

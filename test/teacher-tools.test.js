@@ -1,8 +1,9 @@
 import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toIso } from '../src/db/index.js';
+import { formatDateTime } from '../src/i18n/index.js';
 import { attendanceWindow } from '../src/services/attendance.js';
-import { createMessageCooldown, MESSAGE_INTERVAL_MS } from '../src/services/email.js';
+import { createMessageCooldown, MESSAGE_INTERVAL_MS, queueTeacherMessage } from '../src/services/email.js';
 import { searchStudentsForEvent } from '../src/services/signups.js';
 import { insertEvent, startSite } from './helpers.js';
 
@@ -465,6 +466,125 @@ describe('emails and messages (BR-50)', () => {
       assert.equal((await browser.post(`/teacher/events/${id}/message`, { subject: 'Efni', body: 'Texti.' })).status, 403);
     }
     assert.equal(site.db.prepare('SELECT COUNT(*) FROM email_outbox').pluck().get(), 0);
+  });
+});
+
+describe('"Tilkynningar" (BR-50, BR-73)', () => {
+  // As in the block above: fresh event ids, so the in-memory cooldown of an earlier test does not apply.
+  let lastId = 5000;
+  const extra = {};
+  before(async () => {
+    const admin = await site.addUser({ name: 'Stjórnandi Prófun', email: 'stjornandi@example.is', isAdmin: true });
+    for (const [key, account] of [['admin', admin], ['asta', students.asta]]) {
+      extra[key] = site.browser();
+      await extra[key].login(account.kennitala, account.code);
+    }
+    extra.guest = site.browser();
+  });
+  beforeEach(() => {
+    lastId += 100;
+    site.db.prepare('UPDATE events SET id = ? WHERE id = ?').run(lastId, event());
+  });
+
+  const kept = (eventId) => site.db.prepare('SELECT subject, body, sent_at FROM event_messages WHERE event_id = ? ORDER BY id').all(eventId);
+  const section = (html) => /<section class="event-box" aria-labelledby="messages-heading">[\s\S]*?<\/section>/.exec(html)?.[0];
+  const row = (id) => site.db.prepare('SELECT * FROM events WHERE id = ?').get(id);
+  const queue = (id, subject, body, at) => queueTeacherMessage(site.db, {
+    event: row(id), teacherId: teacher.id, studentIds: [students.asta.id], subject, body,
+  }, new Date(at));
+
+  test('BR-50, BR-73: sending a message keeps exactly one row with its subject, text and time, whatever the number of recipients', async () => {
+    const id = event();
+    register(id, 'asta', 'bjarni', 'orn');
+    const before = toIso();
+    const res = await as.teacher.post(`/teacher/events/${id}/message`, { subject: 'Mæting kl. 9', body: 'Hittumst við innganginn.\r\nTakið með nesti.' });
+    assert.equal(res.status, 303);
+    const rows = kept(id);
+    assert.equal(rows.length, 1);
+    assert.deepEqual([rows[0].subject, rows[0].body], ['Mæting kl. 9', 'Hittumst við innganginn.\nTakið með nesti.']);
+    assert.match(rows[0].sent_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    assert.ok(rows[0].sent_at >= before && rows[0].sent_at <= toIso(), 'the time it was queued');
+    assert.equal(site.db.prepare('SELECT COUNT(*) FROM email_outbox').pluck().get(), 3, 'and one email each');
+    assert.equal(Object.keys(rows[0]).some((column) => /sender|teacher|from/.test(column)), false, 'the sender is not stored');
+    // The service keeps it on its own, with the time it is given.
+    queue(id, 'Aftur', 'Texti.', '2027-03-01T10:00:00Z');
+    assert.deepEqual(kept(id)[1], { subject: 'Aftur', body: 'Texti.', sent_at: '2027-03-01T10:00:00Z' });
+  });
+
+  test('BR-50, BR-73: nothing is kept when the message is refused: wrong fields, nobody signed up, or within the 5 minutes', async () => {
+    const id = event();
+    const url = `/teacher/events/${id}/message`;
+    assert.equal((await as.teacher.post(url, { subject: 'Efni', body: 'Enginn skráður.' })).status, 400);
+    register(id, 'asta');
+    assert.equal((await as.teacher.post(url, { subject: '', body: 'Texti.' })).status, 400);
+    assert.equal((await as.teacher.post(url, { subject: 'Efni', body: 'x'.repeat(5001) })).status, 400);
+    assert.deepEqual(kept(id), []);
+    assert.equal((await as.teacher.post(url, { subject: 'Fyrst', body: 'Fyrsti textinn.' })).status, 303);
+    assert.equal((await as.teacher.post(url, { subject: 'Aftur', body: 'Of fljótt.' })).status, 400);
+    assert.deepEqual(kept(id).map((message) => message.subject), ['Fyrst']);
+  });
+
+  test('BR-73: a signed-up student, the owner, a co-teacher and an admin see the messages below the description, newest first, as plain text and without the sender', async () => {
+    const id = event({ title_is: 'Gönguferð' });
+    register(id, 'asta');
+    site.db.prepare('INSERT INTO event_coteachers (event_id, teacher_id) VALUES (?, ?)').run(id, coteacher.id);
+    queue(id, 'Fyrri <b>tilkynning</b>', 'Fyrsta lína.\nÖnnur lína.', '2027-03-01T10:00:00Z');
+    queue(id, 'Seinni tilkynning', '<script>alert(1)</script>', '2027-03-02T09:30:00Z');
+    for (const browser of [extra.asta, as.teacher, as.coteacher, extra.admin]) {
+      const html = (await browser.get(`/events/${id}`)).html;
+      assert.match(html, /<h2 id="description-heading">Lýsing<\/h2>[\s\S]*?<\/section>\s*<section class="event-box" aria-labelledby="messages-heading">/, 'directly below the description');
+      const part = section(html);
+      assert.match(part, /<h2 id="messages-heading">Tilkynningar<\/h2>/);
+      const subjects = [...part.matchAll(/<h3 class="announcement__subject">([^<]*)<\/h3>/g)].map((m) => m[1]);
+      assert.deepEqual(subjects, ['Seinni tilkynning', 'Fyrri &lt;b&gt;tilkynning&lt;/b&gt;'], 'newest first, escaped');
+      assert.match(part, new RegExp(`<p class="announcement__time">${formatDateTime('is', '2027-03-02T09:30:00Z')}</p>`));
+      assert.match(part, /<div class="announcement__body">&lt;script&gt;alert\(1\)&lt;\/script&gt;<\/div>/);
+      assert.match(part, /<div class="announcement__body">Fyrsta lína\.\nÖnnur lína\.<\/div>/, 'line breaks kept');
+      assert.doesNotMatch(part, /<script|<b>/);
+      assert.doesNotMatch(part, /Kennari Prófun|kennari@example\.is|Meðkennari/, 'the sender is not named');
+    }
+    const english = site.browser();
+    await english.login(students.asta.kennitala, students.asta.code);
+    await english.post('/language', { lang: 'en', returnTo: '/' });
+    assert.match(section((await english.get(`/events/${id}`)).html), /<h2 id="messages-heading">Announcements<\/h2>/);
+  });
+
+  test('BR-73: with no message sent, the section says so', async () => {
+    const id = event();
+    register(id, 'asta');
+    assert.match(section((await extra.asta.get(`/events/${id}`)).html), /<p class="empty">Engar tilkynningar enn\.<\/p>/);
+    assert.match(section((await as.teacher.get(`/events/${id}`)).html), /Engar tilkynningar enn\./);
+  });
+
+  test('BR-73: a guest, a student not signed up, a teacher who does not manage the event and the preview get no section; a student who cancels loses it', async () => {
+    const id = event({ title_is: 'Gönguferð' });
+    register(id, 'asta');
+    queue(id, 'Leyndarmál', 'Aðeins fyrir skráða.', '2027-03-01T10:00:00Z');
+    for (const [who, browser] of [['guest', extra.guest], ['student', as.student], ['other', as.other]]) {
+      const html = (await browser.get(`/events/${id}`)).html;
+      assert.doesNotMatch(html, /messages-heading|Tilkynningar|Leyndarmál/, who);
+    }
+    assert.doesNotMatch((await as.teacher.get(`/teacher/events/${id}/preview`)).html, /messages-heading|Leyndarmál/, 'the preview');
+
+    site.db.prepare('UPDATE settings SET signup_opens_at = ?, signup_closes_at = ?')
+      .run(toIso(new Date(Date.now() - HOUR)), toIso(new Date(Date.now() + HOUR)));
+    try {
+      assert.match((await extra.asta.get(`/events/${id}`)).html, /Leyndarmál/);
+      assert.equal((await extra.asta.post(`/events/${id}`, { action: 'cancel' })).status, 303);
+      assert.equal(signup(id, 'asta'), undefined);
+      assert.doesNotMatch((await extra.asta.get(`/events/${id}`)).html, /messages-heading|Leyndarmál/);
+    } finally {
+      site.db.prepare('UPDATE settings SET signup_opens_at = NULL, signup_closes_at = NULL').run();
+    }
+  });
+
+  test('BR-73: deleting the event deletes its messages', async () => {
+    const id = event();
+    queue(id, 'Efni', 'Texti.', '2027-03-01T10:00:00Z');
+    assert.equal(kept(id).length, 1);
+    assert.equal((await as.teacher.post(`/teacher/events/${id}`, { action: 'delete', confirm: '1' })).status, 303);
+    assert.equal(row(id), undefined);
+    assert.deepEqual(kept(id), []);
   });
 });
 

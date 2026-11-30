@@ -3,7 +3,9 @@
   `level` and, in the teacher's preview, `preview`. The "Nánar" link stretches over the whole card,
   so the card opens the event; "Skrá" and "Afskrá" (BR-66) sit above it. The page's `window` and
   `signedUp` (this student's sign-ups, by event id) decide which of them shows. The server checks
-  every rule again, and says why when it refuses (BR-34). The button's autocomplete="off" stops
+  every rule again, and says why when it refuses (BR-34). A student an event with brautir is not
+  for gets no "Skrá" (BR-24). The summary is the short description (BR-20), or the start of the
+  description for an event saved without one. The button's autocomplete="off" stops
   Firefox bringing it back disabled after a reload, since card-signup.js disables it while it sends.
 -%>
 <%
@@ -17,7 +19,7 @@
   else if (locals.window?.open && !viewer && !full) action = 'login';
   else if (locals.window?.open && viewer?.role === 'student') {
     if (signup) action = signup.attended ? null : 'cancel';
-    else if (!full) action = 'signup';
+    else if (!full && isForBraut(event.brautir, viewer.braut)) action = 'signup';
   }
 -%>
 <article class="event-card">
@@ -26,13 +28,10 @@
     <h<%= level %> class="event-card__title"><%= title %></h<%= level %>>
     <p class="event-card__meta"><%= formatDate(event.event_date) %>, <%= formatTimeRange(event.start_time, event.end_time) %><br><%= event.location %></p>
     <% if (event.brautir.length > 0) { -%>
-    <p class="event-card__brautir"><%= event.brautir.join(', ') %></p>
+    <p class="event-card__brautir"><%= t('events.onlyFor', { brautir: event.brautir.join(', ') }) %></p>
     <% } -%>
-    <p class="event-card__summary"><%= excerpt(eventText(event, 'description')) %></p>
+    <p class="event-card__summary"><%= eventText(event, 'short_description') || excerpt(eventText(event, 'description')) %></p>
     <ul class="badges">
-      <% if (event.braut_restricted) { -%>
-      <li class="badge"><%= t('events.restricted') %></li>
-      <% } -%>
       <li class="badge"><%= formatFee(event.fee_isk) %></li>
       <li class="badge"><%= t('events.signups', { count: event.signups, capacity: event.capacity }) %></li>
       <% if (full) { -%>

@@ -99,6 +99,15 @@ describe('the purge service (BR-55, BR-56)', () => {
     assert.equal(count('saeludagar_days'), days);
   });
 
+  test('BR-55, BR-73: a purge deletes every message kept for "Tilkynningar", of every event', () => {
+    const keep = site.db.prepare("INSERT INTO event_messages (event_id, subject, body, sent_at) VALUES (?, 'Efni', 'Texti.', ?)");
+    for (const id of [events.published, events.draft, events.owned]) keep.run(id, toIso());
+    assert.equal(count('event_messages'), 3);
+    assert.ok(purgeData(site.db, people.admin.id).ok);
+    assert.equal(count('event_messages'), 0);
+    assert.equal(count('events'), 3, 'the events themselves stay');
+  });
+
   test('BR-55: a purge deletes the students\' sessions and keeps those of teachers and guests', async () => {
     assert.ok(count('sessions', "user_id = " + people.jona.id) > 0);
     assert.ok(count('sessions', 'user_id = ' + people.teacher.id) > 0);
@@ -321,6 +330,7 @@ describe('the purge page (§6, BR-55)', () => {
     assert.match(res.html, /<h1>Hreinsun gagna<\/h1>/);
     assert.match(res.html, /Nemendum, áfangalistum þeirra og innskráningarkóðum/);
     assert.match(res.html, /Aðgerðaskránni/);
+    assert.match(res.html, /<li>Skilaboðum sem send hafa verið þátttakendum viðburða og birtast undir „Tilkynningar“<\/li>/, 'BR-73');
     assert.match(res.html, /Allir viðburðir verða að drögum/);
     assert.match(res.html, /<a href="\/admin\/export">/);
     assert.match(res.html, /<div class="alert">\s*<p>Frestur til að velja áfanga hefur ekki verið settur/);

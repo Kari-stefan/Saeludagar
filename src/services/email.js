@@ -140,8 +140,10 @@ export function validateMessage(input) {
 }
 
 // BR-50: one email per participant, from the school's noreply address with the teacher as
-// Reply-To. The payload holds the event's details as they are now. Returns the number queued.
-export function queueTeacherMessage(db, { event, teacherId, studentIds, subject, body }) {
+// Reply-To. The payload holds the event's details as they are now. The message is also kept for
+// "Tilkynningar" on the event page (BR-73), in the same transaction as the emails, without its
+// sender. Returns the number queued.
+export function queueTeacherMessage(db, { event, teacherId, studentIds, subject, body }, now = new Date()) {
   const teacher = db.prepare('SELECT name, email FROM users WHERE id = ?').get(teacherId);
   const payload = {
     event: Object.fromEntries(['id', 'title_is', 'title_en', 'event_date', 'start_time', 'end_time', 'location'].map((key) => [key, event[key]])),
@@ -152,6 +154,7 @@ export function queueTeacherMessage(db, { event, teacherId, studentIds, subject,
   };
   db.transaction(() => {
     for (const userId of studentIds) queueEmail(db, { kind: 'teacher_message', userId, payload });
+    db.prepare('INSERT INTO event_messages (event_id, subject, body, sent_at) VALUES (?, ?, ?, ?)').run(event.id, subject, body, toIso(now));
   })();
   return studentIds.length;
 }

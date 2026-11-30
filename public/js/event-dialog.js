@@ -29,9 +29,9 @@ if (dialog) {
     button.addEventListener('click', () => dialog.close());
   }
 
-  // The control a message belongs to. The one about brautir goes with "Aðeins fyrir nemendur
-  // brautar", as on the form page.
-  const controlFor = (name) => form.querySelector(`[name="${name === 'brautir' ? 'braut_restricted' : name}"]`);
+  // The control a message belongs to. The one about brautir goes with the group of braut
+  // checkboxes, as on the form page (BR-24).
+  const controlFor = (name) => form.querySelector(name === 'brautir' ? '[data-brautir-group]' : `[name="${name}"]`);
 
   function unlinkError(control) {
     control.removeAttribute('aria-invalid');

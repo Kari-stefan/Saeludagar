@@ -64,15 +64,15 @@ export async function insertUser(db, kt, {
 export function insertEvent(db, ownerId, fields = {}) {
   const now = toIso();
   const event = {
-    status: 'published', title_is: 'Prófunarviðburður', title_en: null, description_is: 'Lýsing.', description_en: null,
-    host: 'Gestgjafi', braut_restricted: 0, capacity: 10, fee_isk: 0, image_file: null, images: [], event_date: '2027-03-11',
+    status: 'published', title_is: 'Prófunarviðburður', title_en: null, short_description_is: null, short_description_en: null,
+    description_is: 'Lýsing.', description_en: null, host: 'Gestgjafi', capacity: 10, fee_isk: 0, image_file: null, images: [], event_date: '2027-03-11',
     start_time: '10:00', end_time: '12:00', location: 'Stofa 101', brautir: [], ...fields,
   };
   db.prepare('INSERT OR IGNORE INTO saeludagar_days (day) VALUES (?)').run(event.event_date);
-  const id = Number(db.prepare(`INSERT INTO events (owner_id, status, title_is, title_en, description_is, description_en,
-    host, braut_restricted, capacity, fee_isk, event_date, start_time, end_time, location, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(ownerId, event.status, event.title_is, event.title_en,
-    event.description_is, event.description_en, event.host, event.braut_restricted, event.capacity, event.fee_isk,
+  const id = Number(db.prepare(`INSERT INTO events (owner_id, status, title_is, title_en, short_description_is, short_description_en,
+    description_is, description_en, host, capacity, fee_isk, event_date, start_time, end_time, location, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(ownerId, event.status, event.title_is, event.title_en,
+    event.short_description_is, event.short_description_en, event.description_is, event.description_en, event.host, event.capacity, event.fee_isk,
     event.event_date, event.start_time, event.end_time, event.location, now, now).lastInsertRowid);
   const images = event.image_file ? [event.image_file, ...event.images] : event.images;
   images.forEach((file, position) => db.prepare('INSERT INTO event_images (event_id, file, position) VALUES (?, ?, ?)').run(id, file, position));

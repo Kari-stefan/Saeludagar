@@ -9,20 +9,6 @@
   min-height: 60vh;
 }
 
-.back-link {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--tap-target);
-  font-weight: 600;
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
 .auth__box {
   align-self: center;
   width: 100%;

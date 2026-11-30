@@ -8,7 +8,7 @@
 <% if (days.length === 0) { -%>
 <p><%= t('home.noDays') %></p>
 <% } else { -%>
-<p class="lead"><%= t('home.days', { days: days.map((day) => formatDate(day)).join(', ') }) %></p>
+<p class="lead"><%= t('home.days', { days: formatDays(days) }) %></p>
 <% } -%>
 <% const otherNames = { search: 'q', sort: 'sort' }; -%>
 <% if (mine && days.length > 0) { -%>

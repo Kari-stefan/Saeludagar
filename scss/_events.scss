@@ -468,6 +468,42 @@
   overflow-wrap: anywhere;
 }
 
+// "Tilkynningar" (BR-73): the messages sent to the participants, newest first. Their text keeps
+// its line breaks as the description does.
+.announcements {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.announcement {
+  min-width: 0;
+
+  & + & {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.announcement__subject {
+  margin: 0;
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+
+.announcement__time {
+  margin: 0 0 var(--space-2);
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.announcement__body {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 // "Hópur" and "Viðburðastjóri": a name with an email under it. A long list scrolls inside its box.
 .people {
   max-height: 22rem;

@@ -21,7 +21,8 @@ export function autoPurgeDue(deadline, lastPurgedAt, now = new Date()) {
   return Boolean(deadline) && now.getTime() >= Date.parse(deadline) + AUTO_PURGE_MS && notPurgedSince(deadline, lastPurgedAt);
 }
 
-// BR-55, BR-56: deletes all student data and sets every event back to draft, in one transaction.
+// BR-55, BR-56: deletes all student data, and every message kept for "Tilkynningar" (BR-73), and
+// sets every event back to draft, in one transaction.
 // An event owned by a student event manager (BR-67) moves to `newOwnerId`. Teacher accounts, events,
 // the Sæludagar days and the three times in settings stay. Call it inside a transaction.
 function deleteStudentData(db, newOwnerId, now) {
@@ -35,6 +36,7 @@ function deleteStudentData(db, newOwnerId, now) {
   // This foreign key does not cascade, so a student's co-teacher links go first.
   db.prepare("DELETE FROM event_coteachers WHERE teacher_id IN (SELECT id FROM users WHERE role = 'student')").run();
   db.prepare('DELETE FROM registrations').run();
+  db.prepare('DELETE FROM event_messages').run();
   db.prepare("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE role = 'student')").run();
   db.prepare("DELETE FROM email_outbox WHERE user_id IN (SELECT id FROM users WHERE role = 'student')").run();
   db.prepare('DELETE FROM audit_log').run();

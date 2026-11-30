@@ -98,7 +98,7 @@ describe('the privacy notice (BR-58)', () => {
     return browser;
   };
 
-  test('BR-58: a guest can read /privacy in both languages, with both addresses and the school\'s name', async () => {
+  test('BR-58, BR-73: a guest can read /privacy in both languages, with both addresses, the school\'s name and how long event messages are kept', async () => {
     const site = await startSite();
     try {
       const is = (await site.browser().get('/privacy')).html;
@@ -110,6 +110,8 @@ describe('the privacy notice (BR-58)', () => {
         assert.match(is, new RegExp(`<h2>${heading}</h2>`));
       }
       assert.match(is, /Prófunarskóli ber ábyrgð á meðferð persónuupplýsinga/);
+      // BR-73: the messages sent to an event's participants are kept until the data is deleted.
+      assert.match(is, /<h2>Hve lengi eru þær geymdar<\/h2>[\s\S]*?<p>Skilaboð sem þau sem sjá um viðburð senda þátttakendum af vefnum eru geymd og birt þeim sem eru skráðir á viðburðinn, þar til gögnum er eytt\.<\/p>/);
       assert.deepEqual(mailtos(is).sort(), ['personuvernd@example.is', 'sambandi@example.is']);
       assert.match(is, /<a href="https:\/\/www\.personuvernd\.is">personuvernd\.is<\/a>/);
       assert.doesNotMatch(is, /atburð/i);
@@ -121,6 +123,7 @@ describe('the privacy notice (BR-58)', () => {
         assert.match(en, new RegExp(`<h2>${heading}</h2>`));
       }
       assert.match(en, /Prófunarskóli is responsible for how personal data is handled/);
+      assert.match(en, /<p>Messages that an event&#39;s managers send to its participants from the site are kept, and shown to those signed up for the event, until the data is deleted\.<\/p>/);
       assert.deepEqual(mailtos(en).sort(), ['personuvernd@example.is', 'sambandi@example.is']);
     } finally {
       await site.close();

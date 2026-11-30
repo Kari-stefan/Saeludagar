@@ -1,6 +1,7 @@
 <%#
   BR-50: a message to everyone signed up. Subject and text, written in any language. It is sent
-  from the school's noreply address, with the teacher as Reply-To.
+  from the school's noreply address, with the teacher as Reply-To, and kept for "Tilkynningar" on
+  the event page (BR-73).
 -%>
 <% const title = eventText(event, 'title'); -%>
 <%- include('../partials/header', { pageTitle: `${t('pages.message')}: ${title}` }) %>
@@ -15,6 +16,7 @@
 <% } -%>
 <p class="lead"><%= t('message.recipients', { count: recipients }) %></p>
 <p class="field__hint"><%= t('message.help') %> <%= t('events.form.required') %></p>
+<p class="field__hint"><%= t('message.kept') %></p>
 <form class="form form--wide" method="post" action="/teacher/events/<%= event.id %>/message">
   <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
   <%- include('../partials/field', { name: 'subject', label: t('message.subject'), value: values.subject ?? '', required: true, maxlength: limits.subject, error: errors.subject }) %>

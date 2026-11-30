@@ -158,9 +158,9 @@ async function seed() {
   const insertUser = db.prepare(`INSERT INTO users
     (role, is_event_manager, kennitala_hmac, kennitala_enc, name, email, braut, code_hash, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  const insertEvent = db.prepare(`INSERT INTO events (owner_id, status, title_is, description_is, host, capacity,
+  const insertEvent = db.prepare(`INSERT INTO events (owner_id, status, title_is, short_description_is, description_is, host, capacity,
     event_date, start_time, end_time, location, created_at, updated_at)
-    VALUES (?, 'published', ?, 'Viðburður fyrir álagsprófun.', 'Gestgjafi', ?, ?, ?, ?, ?, ?, ?)`);
+    VALUES (?, 'published', ?, 'Álagsprófun.', 'Viðburður fyrir álagsprófun.', 'Gestgjafi', ?, ?, ?, ?, ?, ?, ?)`);
   const stamp = toIso(now);
   const students = [];
   const events = [];

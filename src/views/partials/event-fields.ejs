@@ -6,6 +6,8 @@
 <% const val = (name) => values[name] ?? ''; -%>
 <%- include('field', { name: 'title_is', label: t('events.form.titleIs'), value: val('title_is'), error: errors.title_is, required: true, maxlength: 200 }) %>
 <%- include('field', { name: 'title_en', label: t('events.form.titleEn'), value: val('title_en'), error: errors.title_en, maxlength: 200 }) %>
+<%- include('field', { name: 'short_description_is', label: t('events.form.shortDescriptionIs'), hint: t('events.form.shortDescriptionHint'), value: val('short_description_is'), error: errors.short_description_is, required: true, maxlength: 200 }) %>
+<%- include('field', { name: 'short_description_en', label: t('events.form.shortDescriptionEn'), value: val('short_description_en'), error: errors.short_description_en, maxlength: 200 }) %>
 <%- include('field', { name: 'description_is', label: t('events.form.descriptionIs'), value: val('description_is'), error: errors.description_is, type: 'textarea', required: true, maxlength: 5000 }) %>
 <%- include('field', { name: 'description_en', label: t('events.form.descriptionEn'), value: val('description_en'), error: errors.description_en, type: 'textarea', maxlength: 5000 }) %>
 <%- include('field', { name: 'host', label: t('events.host'), hint: t('events.form.hostHint'), value: val('host'), error: errors.host, required: true, maxlength: 200 }) %>
@@ -32,10 +34,11 @@
 <%- include('field', { name: 'location', label: t('events.where'), value: val('location'), error: errors.location, required: true, maxlength: 200 }) %>
 <div class="field-row">
   <%- include('field', { name: 'capacity', label: t('events.form.capacity'), value: val('capacity'), error: errors.capacity, type: 'number', min: 1, required: true, short: true }) %>
-  <%- include('field', { name: 'fee_isk', label: t('events.form.fee'), hint: t('events.form.feeHint'), value: val('fee_isk'), error: errors.fee_isk, type: 'number', min: 0, short: true }) %>
+  <%- include('field', { name: 'fee_isk', label: t('events.form.fee'), placeholder: t('events.form.feePlaceholder'), value: val('fee_isk'), error: errors.fee_isk, type: 'number', min: 0, short: true }) %>
 </div>
 
-<fieldset class="fieldset">
+<%# BR-24: a chosen braut makes the event only for its students; there is no separate flag. -%>
+<fieldset class="fieldset" data-brautir-group aria-describedby="brautir-hint<%= errors.brautir ? ' brautir-error' : '' %>"<% if (errors.brautir) { %> aria-invalid="true"<% } %>>
   <legend class="field__label"><%= t('events.brautir') %></legend>
   <p class="field__hint" id="brautir-hint"><%= t('events.form.brautirHint') %></p>
   <% if (errors.brautir) { -%>
@@ -48,5 +51,4 @@
   <% for (const name of brautir) { -%>
   <label class="checkbox"><input type="checkbox" name="brautir" value="<%= name %>"<% if ((values.brautir ?? []).includes(name)) { %> checked<% } %>> <%= name %></label>
   <% } -%>
-  <label class="checkbox"><input type="checkbox" name="braut_restricted" value="1"<% if (values.braut_restricted) { %> checked<% } %> aria-describedby="brautir-hint<%= errors.brautir ? ' brautir-error' : '' %>"> <%= t('events.restricted') %></label>
 </fieldset>

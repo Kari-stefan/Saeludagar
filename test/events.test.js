@@ -43,7 +43,8 @@ before(async () => {
 after(() => site.close());
 
 const fields = (overrides = {}) => ({
-  title_is: 'Gönguferð', title_en: '', description_is: 'Fyrsta lína.\nÖnnur lína.', description_en: '',
+  title_is: 'Gönguferð', title_en: '', short_description_is: 'Stutt ganga um nágrennið.', short_description_en: '',
+  description_is: 'Fyrsta lína.\nÖnnur lína.', description_en: '',
   host: 'Ferðafélag skólans', event_date: '2027-03-11', start_time: '10:00', end_time: '12:00',
   location: 'Íþróttahús', capacity: '20', fee_isk: '0', ...overrides,
 });
@@ -69,17 +70,17 @@ describe('event form and drafts (BR-20 to BR-22)', () => {
 
   test('BR-20, BR-22: a teacher creates an event with every field, and it starts as a draft', async () => {
     const id = await create(as.owner, {
-      title_en: 'Hike', description_en: 'In English.', fee_isk: '2500', capacity: '15',
-      brautir: ['Rafmagnsbraut', 'Starfsbraut'], braut_restricted: '1',
+      title_en: 'Hike', short_description_en: 'A short walk nearby.', description_en: 'In English.', fee_isk: '2500', capacity: '15',
+      brautir: ['Rafmagnsbraut', 'Starfsbraut'],
     });
     const event = eventRow(id);
     assert.equal(event.status, 'draft');
     assert.equal(event.owner_id, people.owner.id);
     assert.deepEqual(
-      [event.title_is, event.title_en, event.description_is, event.description_en, event.host, event.capacity, event.fee_isk,
-        event.event_date, event.start_time, event.end_time, event.location, event.braut_restricted, imagesOf(id).length],
-      ['Gönguferð', 'Hike', 'Fyrsta lína.\nÖnnur lína.', 'In English.', 'Ferðafélag skólans', 15, 2500,
-        '2027-03-11', '10:00', '12:00', 'Íþróttahús', 1, 0],
+      [event.title_is, event.title_en, event.short_description_is, event.short_description_en, event.description_is, event.description_en,
+        event.host, event.capacity, event.fee_isk, event.event_date, event.start_time, event.end_time, event.location, imagesOf(id).length],
+      ['Gönguferð', 'Hike', 'Stutt ganga um nágrennið.', 'A short walk nearby.', 'Fyrsta lína.\nÖnnur lína.', 'In English.',
+        'Ferðafélag skólans', 15, 2500, '2027-03-11', '10:00', '12:00', 'Íþróttahús', 0],
     );
     assert.deepEqual(brautirOf(id), ['Rafmagnsbraut', 'Starfsbraut']);
     assert.match((await as.owner.get(`/teacher/events/${id}`)).html, /Viðburðurinn var vistaður sem drög\./);
@@ -88,15 +89,15 @@ describe('event form and drafts (BR-20 to BR-22)', () => {
   test('BR-20: English is optional; empty English fields are stored as NULL and the fee defaults to 0', async () => {
     const id = await create(as.owner, { fee_isk: '' });
     const event = eventRow(id);
-    assert.deepEqual([event.title_en, event.description_en, event.fee_isk], [null, null, 0]);
+    assert.deepEqual([event.title_en, event.short_description_en, event.description_en, event.fee_isk], [null, null, null, 0]);
   });
 
   test('BR-20: required fields and whole numbers are checked, and nothing is saved', async () => {
     const res = await as.owner.postForm('/teacher/events/new', fields({
-      title_is: ' ', description_is: '', host: '', location: '', capacity: '0', fee_isk: '-5',
+      title_is: ' ', short_description_is: ' ', description_is: '', host: '', location: '', capacity: '0', fee_isk: '-5',
     }));
     assert.equal(res.status, 400);
-    assert.equal(res.html.match(/Þetta þarf að fylla út/g).length, 4);
+    assert.equal(res.html.match(/Þetta þarf að fylla út/g).length, 5);
     assert.match(res.html, /Sláðu inn heila tölu, 1 eða hærri/);
     assert.match(res.html, /Sláðu inn heila krónutölu, 0 eða hærri/);
     assert.match(res.html, /Lagaðu villurnar hér fyrir neðan\./);
@@ -104,6 +105,49 @@ describe('event form and drafts (BR-20 to BR-22)', () => {
       assert.equal((await as.owner.postForm('/teacher/events/new', fields({ [name]: value }))).status, 400, `${name}=${value}`);
     }
     assert.equal(site.db.prepare('SELECT COUNT(*) FROM events').pluck().get(), 0);
+  });
+
+  test('BR-20: the short description is required, and each is one line of at most 200 characters', async () => {
+    const cases = [
+      ['short_description_is', '', 'Þetta þarf að fylla út'],
+      ['short_description_is', 'x'.repeat(201), 'Textinn er of langur'],
+      ['short_description_is', 'Ein lína\nog önnur', 'Textinn er ekki gildur'],
+      ['short_description_is', 'Stýristafur \u0007', 'Textinn er ekki gildur'],
+      ['short_description_en', 'x'.repeat(201), 'Textinn er of langur'],
+      ['short_description_en', 'Two\nlines', 'Textinn er ekki gildur'],
+    ];
+    for (const [name, value, message] of cases) {
+      const res = await as.owner.postForm('/teacher/events/new', fields({ [name]: value }));
+      assert.equal(res.status, 400, `${name}=${JSON.stringify(value)}`);
+      assert.match(res.html, new RegExp(`id="field-${name}-error">${message}`));
+    }
+    assert.equal(site.db.prepare('SELECT COUNT(*) FROM events').pluck().get(), 0);
+    // The service checks it on its own, and 200 characters are allowed.
+    const check = (input) => validateEvent({ ...fields(), ...input }, { days: ['2027-03-11'], brautir: [] }).errors;
+    assert.equal(check({ short_description_is: ' ' }).short_description_is, 'events.errors.required');
+    assert.deepEqual(check({ short_description_is: 'x'.repeat(200), short_description_en: 'y'.repeat(200) }), {});
+    const id = await create(as.owner, { short_description_is: 'x'.repeat(200) });
+    assert.equal(eventRow(id).short_description_is.length, 200);
+  });
+
+  test('BR-20: both short descriptions are saved and come back on the edit form, "Stutt lýsing" above "Nánari lýsing"', async () => {
+    const id = await create(as.owner, { short_description_en: 'A short walk nearby.' });
+    const form = (await as.owner.get(`/teacher/events/${id}/edit`)).html;
+    assert.match(form, /for="field-short_description_is">Stutt lýsing <span[\s\S]*?name="short_description_is" type="text" value="Stutt ganga um nágrennið\."/);
+    assert.match(form, /for="field-short_description_en">Stutt lýsing á ensku \(valfrjálst\)<\/label>[\s\S]*?name="short_description_en" type="text" value="A short walk nearby\."[\s\S]*?for="field-description_is">Nánari lýsing <span/);
+    assert.match(form, /for="field-description_en">Nánari lýsing á ensku \(valfrjálst\)<\/label>/);
+    assert.match(form, />Fyrsta lína\.\nÖnnur lína\.<\/textarea>/);
+  });
+
+  test('BR-20: an event saved without a short description must get one the next time it is saved', async () => {
+    const id = insertEvent(site.db, people.owner.id, { title_is: 'Gamall viðburður' });
+    assert.match((await as.owner.get(`/teacher/events/${id}/edit`)).html, /name="short_description_is" type="text" value=""/);
+    const without = await as.owner.postForm(`/teacher/events/${id}/edit`, fields({ short_description_is: '' }));
+    assert.equal(without.status, 400);
+    assert.match(without.html, /id="field-short_description_is-error">Þetta þarf að fylla út/);
+    assert.deepEqual([eventRow(id).title_is, eventRow(id).short_description_is], ['Gamall viðburður', null], 'nothing was saved');
+    assert.equal((await as.owner.postForm(`/teacher/events/${id}/edit`, fields({ short_description_is: 'Nú með stuttri lýsingu.' }))).status, 303);
+    assert.equal(eventRow(id).short_description_is, 'Nú með stuttri lýsingu.');
   });
 
   test('BR-21: the date must be a Sæludagar day, and the event must end after it starts', async () => {
@@ -175,7 +219,7 @@ describe('what guests and students see (BR-23 to BR-26, BR-60)', () => {
     site.db.exec('DELETE FROM events');
     open = await create(as.owner, { title_is: 'Opinn viðburður', start_time: '13:00', end_time: '14:00', capacity: '2' });
     electric = await create(as.owner, { title_is: 'Rafmagnsviðburður', brautir: ['Rafmagnsbraut'], start_time: '09:00', end_time: '10:00', fee_isk: '2500' });
-    restricted = await create(as.owner, { title_is: 'Starfsbrautarviðburður', brautir: ['Starfsbraut'], braut_restricted: '1', event_date: '2027-03-12' });
+    restricted = await create(as.owner, { title_is: 'Starfsbrautarviðburður', brautir: ['Starfsbraut'], event_date: '2027-03-12' });
     await create(as.owner, { title_is: 'Óbirt drög' });
     for (const id of [open, electric, restricted]) await publish(id);
   });
@@ -184,7 +228,7 @@ describe('what guests and students see (BR-23 to BR-26, BR-60)', () => {
     const home = (await as.guest.get('/')).html;
     assert.doesNotMatch(home, /Óbirt drög/);
     assert.match(home, /<h2 id="day-2027-03-11">11\. mars 2027<\/h2>[\s\S]*Rafmagnsviðburður[\s\S]*Opinn viðburður[\s\S]*<h2 id="day-2027-03-12">12\. mars 2027<\/h2>[\s\S]*Starfsbrautarviðburður/);
-    assert.match(home, /Sæludagar: 11\. mars 2027, 12\. mars 2027/);
+    assert.match(home, /Sæludagar: 11\. mars - 12\. mars 2027/);
   });
 
   test('BR-23: the event page shows the sign-up count and the maximum, and "Uppselt" when full, but never names', async () => {
@@ -204,18 +248,24 @@ describe('what guests and students see (BR-23 to BR-26, BR-60)', () => {
     site.db.prepare('DELETE FROM registrations').run();
   });
 
-  test('BR-24: brautir are shown, and the restriction as "Aðeins fyrir nemendur brautar"', async () => {
+  test('BR-24: an event\'s brautir are shown as "Aðeins fyrir", with no separate badge; an event without brautir has none', async () => {
     const page = (await as.guest.get(`/events/${restricted}`)).html;
-    assert.match(page, /<dt>Brautir<\/dt>\s*<dd>Starfsbraut <span class="badge">Aðeins fyrir nemendur brautar<\/span><\/dd>/);
+    assert.match(page, /<dt>Aðeins fyrir<\/dt>\s*<dd>Starfsbraut<\/dd>/);
     const tagged = (await as.guest.get(`/events/${electric}`)).html;
-    assert.match(tagged, /<dd>Rafmagnsbraut<\/dd>/);
-    assert.doesNotMatch(tagged, /Aðeins fyrir nemendur brautar/);
+    assert.match(tagged, /<dt>Aðeins fyrir<\/dt>\s*<dd>Rafmagnsbraut<\/dd>/);
+    assert.doesNotMatch(page + tagged, /Aðeins fyrir nemendur brautar|class="badge">Aðeins/);
+    assert.doesNotMatch((await as.guest.get(`/events/${open}`)).html, /Aðeins fyrir/);
   });
 
-  test('BR-24: the restriction needs a braut, and only brautir from the list can be chosen', async () => {
-    const noBraut = await as.owner.postForm('/teacher/events/new', fields({ braut_restricted: '1' }));
-    assert.equal(noBraut.status, 400);
-    assert.match(noBraut.html, /Veldu að minnsta kosti eina braut ef viðburðurinn er aðeins fyrir nemendur brautar/);
+  test('BR-24: only brautir from the list can be chosen, and the old restriction field is ignored', async () => {
+    const flagOnly = await as.owner.postForm('/teacher/events/new', fields({ braut_restricted: '1' }));
+    assert.equal(flagOnly.status, 303, 'no braut and the old field: an event for everyone');
+    const flagged = Number(/(\d+)$/.exec(flagOnly.location)[1]);
+    assert.deepEqual(brautirOf(flagged), []);
+    site.db.prepare('DELETE FROM events WHERE id = ?').run(flagged);
+    const form = (await as.owner.get('/teacher/events/new')).html;
+    assert.doesNotMatch(form, /braut_restricted|Aðeins fyrir nemendur brautar/);
+    assert.match(form, /Ef þú velur braut verður viðburðurinn aðeins fyrir nemendur á þeim brautum sem þú velur\. Veldu enga ef hann er fyrir alla\./);
     const unknown = await as.owner.postForm('/teacher/events/new', fields({ brautir: ['Draumabraut'] }));
     assert.equal(unknown.status, 400);
     assert.match(unknown.html, /Veldu brautir af listanum/);
@@ -257,6 +307,30 @@ describe('what guests and students see (BR-23 to BR-26, BR-60)', () => {
     assert.match(fallback, /<h1>Opinn viðburður<\/h1>/);
     assert.match(fallback, /Fyrsta lína\.\nÖnnur lína\./);
     assert.match((await as.guest.get(`/events/${both}`)).html, /<h1>Skíðaferð<\/h1>/);
+  });
+
+  test('BR-20, BR-60: the card shows the short description, the English one in English or else the Icelandic, and the start of the description when there is none', async () => {
+    const at = { event_date: '2027-03-12', start_time: '15:00', end_time: '16:00' };
+    const both = insertEvent(site.db, people.owner.id, {
+      ...at, title_is: 'Með stuttri lýsingu', short_description_is: 'Stutt á íslensku.', short_description_en: 'Short in English.', description_is: 'Löng lýsing sem kortið sýnir ekki.',
+    });
+    const icelandic = insertEvent(site.db, people.owner.id, { ...at, title_is: 'Aðeins á íslensku', short_description_is: 'Bara íslenska.' });
+    const old = insertEvent(site.db, people.owner.id, { ...at, title_is: 'Án stuttrar lýsingar', description_is: 'Fyrsta lína.\nÖnnur lína.' });
+    const summaryOf = (html, title) => new RegExp(`<article class="event-card">(?:(?!</article>)[\\s\\S])*?${title}[\\s\\S]*?<p class="event-card__summary">([^<]*)</p>`).exec(html)?.[1];
+    try {
+      const home = (await as.guest.get('/')).html;
+      assert.equal(summaryOf(home, 'Með stuttri lýsingu'), 'Stutt á íslensku.');
+      assert.equal(summaryOf(home, 'Aðeins á íslensku'), 'Bara íslenska.');
+      assert.equal(summaryOf(home, 'Án stuttrar lýsingar'), 'Fyrsta lína. Önnur lína.', 'the start of the description');
+      assert.doesNotMatch(home, /Löng lýsing sem kortið sýnir ekki/);
+      const english = site.browser();
+      await english.post('/language', { lang: 'en', returnTo: '/' });
+      const en = (await english.get('/')).html;
+      assert.equal(summaryOf(en, 'Með stuttri lýsingu'), 'Short in English.');
+      assert.equal(summaryOf(en, 'Aðeins á íslensku'), 'Bara íslenska.', 'BR-60: falls back to the Icelandic');
+    } finally {
+      for (const id of [both, icelandic, old]) site.db.prepare('DELETE FROM events WHERE id = ?').run(id);
+    }
   });
 
   test('BR-61: the Icelandic event pages say "viðburður", never "atburður"', async () => {
@@ -721,7 +795,7 @@ describe('participant management (BR-37, BR-56)', () => {
   });
 
   test('BR-37: teachers see participants (name, braut, email), search by name and never see kennitala', async () => {
-    const id = await create(as.owner, { capacity: '10', brautir: ['Rafmagnsbraut'], braut_restricted: '1' });
+    const id = await create(as.owner, { capacity: '10', brautir: ['Rafmagnsbraut'] });
     await publish(id);
     register(id, people.student.id);
 
@@ -740,7 +814,6 @@ describe('participant management (BR-37, BR-56)', () => {
       title_is: 'Takmarkaður viðburður',
       capacity: '1',
       brautir: ['Starfsbraut'],
-      braut_restricted: '1',
     });
     await publish(target);
     register(target, people.student2.id);

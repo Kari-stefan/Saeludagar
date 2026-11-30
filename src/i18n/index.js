@@ -39,6 +39,28 @@ export function formatDate(lang, day) {
   return dateFormats[lang].format(new Date(`${day}T12:00:00Z`));
 }
 
+const dayMonthFormats = Object.fromEntries(LANGUAGES.map((lang) => [lang, new Intl.DateTimeFormat(LOCALES[lang], {
+  timeZone: 'Atlantic/Reykjavik', day: 'numeric', month: 'long',
+})]));
+const nextDay = (day) => new Date(Date.parse(`${day}T12:00:00Z`) + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+// §11 "The Sæludagar days": in date order, days in a row as one range, "11. mars - 13. mars 2027",
+// with the year only at its end when both ends are in the same year; a day with no neighbour
+// alone, "15. mars 2027". The parts are joined with ", ". `days` are 'YYYY-MM-DD'.
+export function formatDays(lang, days) {
+  const ranges = [];
+  for (const day of [...new Set(days)].sort()) {
+    const last = ranges.at(-1);
+    if (last && nextDay(last.to) === day) last.to = day;
+    else ranges.push({ from: day, to: day });
+  }
+  return ranges.map(({ from, to }) => {
+    if (from === to) return formatDate(lang, from);
+    const first = from.slice(0, 4) === to.slice(0, 4) ? dayMonthFormats[lang].format(new Date(`${from}T12:00:00Z`)) : formatDate(lang, from);
+    return `${first} - ${formatDate(lang, to)}`;
+  }).join(', ');
+}
+
 // iso is an ISO-8601 UTC timestamp.
 export function formatDateTime(lang, iso) {
   const date = new Date(iso);

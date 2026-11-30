@@ -1,6 +1,7 @@
 import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toIso } from '../src/db/index.js';
+import { formatDays } from '../src/i18n/index.js';
 import { normalizeKennitala } from '../src/services/crypto.js';
 import { browseEvents, excerpt, searchTerm, sortOrder } from '../src/services/events.js';
 import { insertEvent, startSite } from './helpers.js';
@@ -282,7 +283,7 @@ describe('the front page and the new pages (BR-62 to BR-64, §6)', () => {
       .run('2027-02-15T12:00:00Z', '2027-03-08T16:00:00Z', '2027-03-20T16:00:00Z');
     const html = (await as.guest.get('/info')).html;
     assert.match(html, /<h1>Upplýsingar<\/h1>/);
-    assert.match(html, /<dd>11\. mars 2027, 12\. mars 2027<\/dd>/);
+    assert.match(html, /<dd>11\. mars - 12\. mars 2027<\/dd>/);
     assert.match(html, /<dd>15\. febrúar 2027, kl\. 12:00<\/dd>/);
     assert.match(html, /allt að 4 viðburði/);
     assert.match(html, /gildir sem 4 stig í einum áfanga\. Hægt er að fá að hámarki 4 stig dregin frá í hverjum áfanga, í allt að 4 áföngum \(samtals 16 stig\)\./);
@@ -378,5 +379,44 @@ describe('error messages take focus on load (§11)', () => {
     const script = await fetch(`${site.baseUrl}/js/focus-message.js`);
     assert.equal(script.status, 200);
     assert.match(await script.text(), /data-focus-on-load/);
+  });
+});
+
+describe('the Sæludagar days as ranges (§11)', () => {
+  const both = (days) => [formatDays('is', days), formatDays('en', days)];
+
+  test('§11: one day, and no days', () => {
+    assert.deepEqual(both(['2027-03-11']), ['11. mars 2027', '11 March 2027']);
+    assert.deepEqual(both([]), ['', '']);
+  });
+
+  test('§11: days in a row are one range, with the year once at its end; two in a row are a range too', () => {
+    assert.deepEqual(both(['2027-03-11', '2027-03-12']), ['11. mars - 12. mars 2027', '11 March - 12 March 2027']);
+    assert.deepEqual(both(['2027-03-11', '2027-03-12', '2027-03-13']), ['11. mars - 13. mars 2027', '11 March - 13 March 2027']);
+  });
+
+  test('§11: other days stand apart, and both can occur together, in date order whatever the input order', () => {
+    assert.deepEqual(both(['2027-03-11', '2027-03-15']), ['11. mars 2027, 15. mars 2027', '11 March 2027, 15 March 2027']);
+    assert.deepEqual(both(['2027-03-15', '2027-03-12', '2027-03-11']), ['11. mars - 12. mars 2027, 15. mars 2027', '11 March - 12 March 2027, 15 March 2027']);
+    assert.deepEqual(both(['2027-03-17', '2027-03-11', '2027-03-16', '2027-03-12', '2027-03-14']),
+      ['11. mars - 12. mars 2027, 14. mars 2027, 16. mars - 17. mars 2027', '11 March - 12 March 2027, 14 March 2027, 16 March - 17 March 2027']);
+  });
+
+  test('§11: a range can cross a month, and across a year both ends keep their year', () => {
+    assert.deepEqual(both(['2027-02-28', '2027-03-01']), ['28. febrúar - 1. mars 2027', '28 February - 1 March 2027']);
+    assert.deepEqual(both(['2028-02-28', '2028-02-29', '2028-03-01']), ['28. febrúar - 1. mars 2028', '28 February - 1 March 2028'], 'a leap day');
+    assert.deepEqual(both(['2026-12-31', '2027-01-01']), ['31. desember 2026 - 1. janúar 2027', '31 December 2026 - 1 January 2027']);
+  });
+
+  test('§11: the front page and "Upplýsingar" write the days as ranges', async () => {
+    const site = await startSite();
+    try {
+      for (const day of ['2027-03-11', '2027-03-12', '2027-03-13', '2027-03-15']) site.db.prepare('INSERT INTO saeludagar_days (day) VALUES (?)').run(day);
+      const guest = site.browser();
+      assert.match((await guest.get('/')).html, /Sæludagar: 11\. mars - 13\. mars 2027, 15\. mars 2027/);
+      assert.match((await guest.get('/info')).html, /<dd>11\. mars - 13\. mars 2027, 15\. mars 2027<\/dd>/);
+    } finally {
+      await site.close();
+    }
   });
 });

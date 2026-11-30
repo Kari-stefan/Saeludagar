@@ -257,7 +257,7 @@ describe('the front page', () => {
     });
 
     test('BR-34, BR-66: a refusal on the front page says why', async () => {
-      const id = event({ title_is: 'Lokaður', braut_restricted: 1, brautir: ['Starfsbraut'] });
+      const id = event({ title_is: 'Lokaður', brautir: ['Starfsbraut'] });
       site.db.prepare('UPDATE users SET braut = NULL WHERE id = ?').run(students.pall.id);
       await as.pall.post(`/events/${id}`, { action: 'signup', returnTo: '/' });
       assert.match((await as.pall.get('/')).html, /role="alert"[^>]*>\s*<p>Þessi viðburður er aðeins fyrir nemendur þessara brauta: Starfsbraut\./);
@@ -401,7 +401,7 @@ describe('the front page', () => {
   describe('the "Nýr viðburður" dialog (§6, BR-22)', () => {
     const { png } = TEST_IMAGES;
     const fields = (extra = {}) => ({
-      title_is: 'Úr glugganum', description_is: 'Lýsing.', host: 'Gestgjafi', event_date: '2027-03-11', start_time: '10:00', end_time: '11:00', location: 'Stofa 1', capacity: '10', fee_isk: '0', ...extra,
+      title_is: 'Úr glugganum', short_description_is: 'Stutt lýsing.', description_is: 'Lýsing.', host: 'Gestgjafi', event_date: '2027-03-11', start_time: '10:00', end_time: '11:00', location: 'Stofa 1', capacity: '10', fee_isk: '0', ...extra,
     });
 
     // Saves the way public/js/event-dialog.js does: multipart, asking for JSON.
@@ -434,9 +434,15 @@ describe('the front page', () => {
       const html = (await as.teacher.get('/')).html;
       const dialog = /<dialog[\s\S]*<\/dialog>/.exec(html)[0];
       assert.match(dialog, /<div class="modal__columns">\s*<div class="modal__fields">[\s\S]*<section class="modal__image"/);
-      for (const name of ['title_is', 'title_en', 'description_is', 'description_en', 'host', 'event_date', 'start_time', 'end_time', 'location', 'capacity', 'fee_isk', 'braut_restricted']) {
+      for (const name of ['title_is', 'title_en', 'short_description_is', 'short_description_en', 'description_is', 'description_en', 'host', 'event_date', 'start_time', 'end_time', 'location', 'capacity', 'fee_isk']) {
         assert.match(dialog, new RegExp(`name="${name}"`), name);
       }
+      assert.doesNotMatch(dialog, /braut_restricted/, 'BR-24: no separate restriction flag');
+      // BR-20: "Stutt lýsing" sits directly above "Nánari lýsing".
+      assert.match(dialog, /Stutt lýsing <span class="field__required"[\s\S]*?Ein lína, að hámarki 200 stafir\. Birtist á spjaldi viðburðarins á forsíðunni\.[\s\S]*?name="short_description_is"[^>]*maxlength="200"[^>]*required[\s\S]*?Stutt lýsing á ensku \(valfrjálst\)[\s\S]*?<\/div>\s*<div class="field">\s*<label class="field__label" for="field-description_is">Nánari lýsing <span/);
+      // "0 þýðir ókeypis" is the fee field's placeholder, not a line under it.
+      assert.match(dialog, /name="fee_isk" type="number" value="" min="0" placeholder="0 þýðir ókeypis"/);
+      assert.doesNotMatch(dialog, /<p class="field__hint" id="field-fee_isk-hint">/);
       assert.match(dialog, /Reitir merktir \* eru nauðsynlegir\./);
       assert.match(dialog, /Heiti <span class="field__required" aria-hidden="true">\*<\/span>/);
       assert.match(dialog, /<h3 id="new-event-image-heading">Myndir fyrir viðburð<\/h3>/);
@@ -479,9 +485,9 @@ describe('the front page', () => {
       assert.equal(res.status, 400);
       assert.deepEqual(Object.keys(res.body.errors), ['capacity', 'fee_isk', 'event_date', 'start_time', 'end_time'], 'a fee that is not text does not pass as free');
       // The optional fields too: they must not pass as left empty.
-      const optional = await saveFromDialog(as.teacher, { ...fields(), 'title_en[a]': 'x', 'braut_restricted[a]': '1' });
+      const optional = await saveFromDialog(as.teacher, { ...fields(), 'title_en[a]': 'x', 'short_description_en[a]': 'x', 'brautir[a]': 'x' });
       assert.equal(optional.status, 400);
-      assert.deepEqual(Object.keys(optional.body.errors), ['title_en', 'brautir']);
+      assert.deepEqual(Object.keys(optional.body.errors), ['title_en', 'short_description_en', 'brautir']);
       assert.equal(site.db.prepare('SELECT COUNT(*) FROM events').pluck().get(), 1, 'nothing was saved');
     });
 

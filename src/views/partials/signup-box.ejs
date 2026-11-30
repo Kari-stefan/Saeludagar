@@ -1,7 +1,8 @@
 <%#
   The sign-up box on an event page (§6): "Skrá mig" or "Afskrá mig" for students, a login link
-  for guests. Takes event, window, signup and viewer. In the teacher's preview (`preview: true`)
-  it shows what a student sees, with the button disabled.
+  for guests. Takes event, window, signup and viewer. A student an event with brautir is not for
+  gets the reason instead of "Skrá mig" (BR-24). In the teacher's preview (`preview: true`) it
+  shows what a student sees, with the button disabled.
 -%>
 <section class="signup" aria-labelledby="signup-heading">
   <h2 id="signup-heading"><%= t('signups.heading') %></h2>
@@ -19,6 +20,8 @@
     <button type="submit" class="button button--secondary" name="action" value="cancel"><%= t('signups.cancel') %></button>
   </form>
   <% } -%>
+  <% } else if (!isForBraut(event.brautir, viewer.braut)) { -%>
+  <p><%= t('signups.errors.braut', { brautir: event.brautir.join(', ') }) %></p>
   <% } else { -%>
   <form method="post" action="/events/<%= event.id %>">
     <input type="hidden" name="_csrf" value="<%= csrfToken() %>">

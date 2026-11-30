@@ -8,6 +8,8 @@
   - `group`: the participants ([{ name, email }]) for those who manage the event; null for
     everyone else, who see only the count
   - `signupBox`: { window, signup, viewer, preview } for partials/signup-box, or null for no box
+  - `messages`: "Tilkynningar" (BR-73), newest first, for those who may see them; left out or
+    null for everyone else, who get no section. The preview never passes them.
 -%>
 <% const title = eventText(event, 'title'); -%>
 <article class="event">
@@ -20,8 +22,8 @@
     <dt><%= t('events.host') %></dt>
     <dd><%= event.host %></dd>
     <% if (event.brautir.length > 0) { -%>
-    <dt><%= t('events.brautir') %></dt>
-    <dd><%= event.brautir.join(', ') %><% if (event.braut_restricted) { %> <span class="badge"><%= t('events.restricted') %></span><% } %></dd>
+    <dt><%= t('events.onlyForLabel') %></dt>
+    <dd><%= event.brautir.join(', ') %></dd>
     <% } -%>
     <dt><%= t('events.fee') %></dt>
     <dd><%= formatFee(event.fee_isk) %></dd>
@@ -35,6 +37,24 @@
         <h2 id="description-heading"><%= t('events.details.description') %></h2>
         <div class="event__description"><%= eventText(event, 'description') %></div>
       </section>
+      <% if (locals.messages) { -%>
+      <section class="event-box" aria-labelledby="messages-heading">
+        <h2 id="messages-heading"><%= t('events.details.messages') %></h2>
+        <% if (messages.length === 0) { -%>
+        <p class="empty"><%= t('events.details.messagesNone') %></p>
+        <% } else { -%>
+        <ul class="announcements">
+          <% for (const message of messages) { -%>
+          <li class="announcement">
+            <h3 class="announcement__subject"><%= message.subject %></h3>
+            <p class="announcement__time"><%= formatDateTime(message.sent_at) %></p>
+            <div class="announcement__body"><%= message.body %></div>
+          </li>
+          <% } -%>
+        </ul>
+        <% } -%>
+      </section>
+      <% } -%>
     </div>
     <div class="event__side">
       <% if (signupBox) { -%>

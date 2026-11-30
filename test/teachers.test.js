@@ -221,7 +221,7 @@ describe('teacher accounts (BR-10 to BR-12)', () => {
       event_date: '2027-03-12',
       start_time: '09:00',
       end_time: '10:00',
-      braut_restricted: '0',
+      short_description_is: 'Stutt lýsing.',
     });
     assert.equal(created.status, 303);
     assert.match(created.location, /^\/teacher\/events\/\d+$/);
@@ -246,7 +246,7 @@ describe('teacher accounts (BR-10 to BR-12)', () => {
       event_date: '2027-03-13',
       start_time: '11:00',
       end_time: '12:00',
-      braut_restricted: '0',
+      short_description_is: 'Stutt lýsing.',
     });
     const ownId = Number(/^\/teacher\/events\/(\d+)$/.exec(ownEvent.location)?.[1]);
     assert.ok(Number.isSafeInteger(ownId));

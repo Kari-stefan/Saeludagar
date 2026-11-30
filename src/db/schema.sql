@@ -1,4 +1,4 @@
--- Schema version 4 (docs/AGENT_START.md §7). Applied by src/db/migrate.js.
+-- Schema version 5 (docs/AGENT_START.md §7). Applied by src/db/migrate.js.
 -- Timestamps are ISO-8601 UTC text; event dates are 'YYYY-MM-DD' and times 'HH:MM'.
 
 -- Exactly one row (id = 1).
@@ -21,7 +21,7 @@ CREATE TABLE users (
   id                 INTEGER PRIMARY KEY,
   role               TEXT    NOT NULL CHECK (role IN ('student','teacher')),
   is_admin           INTEGER NOT NULL DEFAULT 0 CHECK (is_admin IN (0,1)),
-  is_event_manager   INTEGER NOT NULL DEFAULT 0 CHECK (is_event_manager IN (0,1)),
+  is_event_manager   INTEGER NOT NULL DEFAULT 0 CHECK (is_event_manager IN (0,1)),  -- BR-67
   kennitala_hmac     TEXT    NOT NULL UNIQUE,     -- hex HMAC-SHA256 of the 10-digit string (lookups)
   kennitala_enc      TEXT    NOT NULL,            -- AES-256-GCM: base64(iv).base64(tag).base64(ciphertext)
   name               TEXT    NOT NULL,
@@ -51,10 +51,11 @@ CREATE TABLE events (
   status            TEXT    NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
   title_is          TEXT    NOT NULL,
   title_en          TEXT,
-  description_is    TEXT    NOT NULL,             -- plain text; line breaks allowed, no HTML
+  short_description_is  TEXT,                     -- "Stutt lýsing" on the card (BR-20); one line, at most 200 characters;
+  short_description_en  TEXT,                     --   NULL on an event saved before version 5, until it is next saved
+  description_is    TEXT    NOT NULL,             -- "Nánari lýsing"; plain text; line breaks allowed, no HTML
   description_en    TEXT,
   host              TEXT    NOT NULL,             -- Mótshaldari/Veitandi
-  braut_restricted  INTEGER NOT NULL DEFAULT 0 CHECK (braut_restricted IN (0,1)),
   capacity          INTEGER NOT NULL CHECK (capacity >= 1),
   fee_isk           INTEGER NOT NULL DEFAULT 0 CHECK (fee_isk >= 0),
   event_date        TEXT    NOT NULL,             -- must be in saeludagar_days when saved (checked in code)
@@ -67,6 +68,7 @@ CREATE TABLE events (
 );
 CREATE INDEX events_status_date ON events(status, event_date, start_time);
 
+-- An event with a row here is only for students of those brautir (BR-24).
 CREATE TABLE event_brautir (
   event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
   braut     TEXT    NOT NULL,
@@ -88,6 +90,17 @@ CREATE TABLE event_images (
   position  INTEGER NOT NULL
 );
 CREATE INDEX event_images_event ON event_images(event_id, position);
+
+-- Every message sent to an event's participants (BR-50), kept to show as "Tilkynningar" (BR-73).
+-- The sender is not stored. The purge deletes every row (BR-55).
+CREATE TABLE event_messages (
+  id        INTEGER PRIMARY KEY,
+  event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  subject   TEXT    NOT NULL,
+  body      TEXT    NOT NULL,                     -- plain text; line breaks allowed, no HTML
+  sent_at   TEXT    NOT NULL                      -- ISO UTC, when the message was queued
+);
+CREATE INDEX event_messages_event ON event_messages(event_id, sent_at);
 
 -- One row per sign-up. Attendance and the course choice live on the sign-up.
 CREATE TABLE registrations (

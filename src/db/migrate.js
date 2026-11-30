@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { loadConfig } from '../config.js';
 import { openDatabase } from './index.js';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 // Each step takes a database from one version to the next and keeps its data. schema.sql is what
 // a new database gets, so a step must leave the same tables and indexes as it describes.
@@ -54,6 +54,24 @@ const STEPS = {
     db.exec('CREATE INDEX email_outbox_due ON email_outbox(priority, next_try_at)');
     db.exec(`UPDATE email_outbox SET priority = CASE kind
       WHEN 'new_code' THEN 0 WHEN 'teacher_code' THEN 0 WHEN 'student_code' THEN 2 ELSE 1 END`);
+  },
+  // M10: the short description on the card (BR-20); brautir alone restrict an event (BR-24), so
+  // the flag goes and an event that had brautir without it is only for those brautir from now on;
+  // and the messages sent to an event's participants are kept (BR-73). The new columns are NULL
+  // on every old event until it is next saved. events is altered, not rebuilt, because other
+  // tables reference it.
+  4(db) {
+    db.exec('ALTER TABLE events ADD COLUMN short_description_is TEXT');
+    db.exec('ALTER TABLE events ADD COLUMN short_description_en TEXT');
+    db.exec('ALTER TABLE events DROP COLUMN braut_restricted');
+    db.exec(`CREATE TABLE event_messages (
+      id        INTEGER PRIMARY KEY,
+      event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+      subject   TEXT    NOT NULL,
+      body      TEXT    NOT NULL,
+      sent_at   TEXT    NOT NULL
+    )`);
+    db.exec('CREATE INDEX event_messages_event ON event_messages(event_id, sent_at)');
   },
 };
 

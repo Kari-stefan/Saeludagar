@@ -11,13 +11,14 @@ const CONTROL_CHARACTERS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const collator = new Intl.Collator('is');
 
 // The event form uses the column names as field names, so a form re-renders from its own values.
-const TEXT_FIELDS = ['title_is', 'title_en', 'host', 'location'];
+const TEXT_FIELDS = ['title_is', 'title_en', 'short_description_is', 'short_description_en', 'host', 'location'];
 const LONG_FIELDS = ['description_is', 'description_en'];
 // A form value as text. A field sent twice or with a nested name arrives as something else, which
 // counts as nothing entered.
 const text = (value) => (typeof value === 'string' ? value : '');
 
-// BR-20, BR-21, BR-24, BR-26 and BR-28. `brautir` is what may be chosen (BR-18, plus the event's
+// BR-20, BR-21, BR-24, BR-26 and BR-28. A chosen braut makes the event only for its students
+// (BR-24); there is no separate flag. `brautir` is what may be chosen (BR-18, plus the event's
 // own); `signups` is the event's current number of sign-ups. Returns { values, errors }, with
 // errors as i18n keys by field.
 export function validateEvent(input, { days, brautir, signups = 0 }) {
@@ -31,7 +32,7 @@ export function validateEvent(input, { days, brautir, signups = 0 }) {
     else if (raw.length > max) errors[name] = 'events.errors.tooLong';
     else if (CONTROL_CHARACTERS.test(raw) || (!LONG_FIELDS.includes(name) && raw.includes('\n'))) errors[name] = 'events.errors.invalid';
   }
-  for (const name of ['title_is', 'description_is', 'host', 'location']) {
+  for (const name of ['title_is', 'short_description_is', 'description_is', 'host', 'location']) {
     if (!values[name]) errors[name] ??= 'events.errors.required';
   }
 
@@ -59,9 +60,6 @@ export function validateEvent(input, { days, brautir, signups = 0 }) {
   const chosen = typeof sent === 'string' ? [sent] : Array.isArray(sent) ? Object.values(sent) : [null];
   values.brautir = [...new Set(chosen.filter((b) => typeof b === 'string'))];
   if (chosen.some((b) => typeof b !== 'string') || values.brautir.some((b) => !brautir.includes(b))) errors.brautir = 'events.errors.braut';
-  values.braut_restricted = input.braut_restricted === '1';
-  if (typeof (input.braut_restricted ?? '') !== 'string') errors.brautir = 'events.errors.braut';
-  else if (values.braut_restricted && values.brautir.length === 0) errors.brautir = 'events.errors.restrictedWithoutBraut';
 
   return { values, errors };
 }
@@ -71,6 +69,8 @@ function columns(values) {
   return {
     title_is: values.title_is,
     title_en: values.title_en || null,
+    short_description_is: values.short_description_is,
+    short_description_en: values.short_description_en || null,
     description_is: values.description_is,
     description_en: values.description_en || null,
     host: values.host,
@@ -80,7 +80,6 @@ function columns(values) {
     event_date: values.event_date,
     start_time: values.start_time,
     end_time: values.end_time,
-    braut_restricted: values.braut_restricted ? 1 : 0,
   };
 }
 
@@ -90,6 +89,12 @@ const CARD_IMAGE = '(SELECT i.file FROM event_images i WHERE i.event_id = e.id O
 
 export function eventImages(db, eventId) {
   return db.prepare('SELECT id, file FROM event_images WHERE event_id = ? ORDER BY position, id').all(eventId);
+}
+
+// BR-73 "Tilkynningar": the messages sent to an event's participants (BR-50), newest first.
+// Whoever calls it decides who may see them.
+export function eventMessages(db, eventId) {
+  return db.prepare('SELECT id, subject, body, sent_at FROM event_messages WHERE event_id = ? ORDER BY sent_at DESC, id DESC').all(eventId);
 }
 
 function addImages(db, eventId, files) {
@@ -276,10 +281,10 @@ export function createEvent(db, ownerId, values, imageFiles = []) {
     const now = toIso();
     const c = columns(values);
     if (imageFiles.length > MAX_IMAGES_PER_EVENT) return { field: 'images', error: 'events.errors.tooManyImages' };
-    const id = Number(db.prepare(`INSERT INTO events (owner_id, title_is, title_en, description_is, description_en, host,
-      braut_restricted, capacity, fee_isk, event_date, start_time, end_time, location, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(ownerId, c.title_is, c.title_en, c.description_is,
-      c.description_en, c.host, c.braut_restricted, c.capacity, c.fee_isk, c.event_date, c.start_time,
+    const id = Number(db.prepare(`INSERT INTO events (owner_id, title_is, title_en, short_description_is, short_description_en,
+      description_is, description_en, host, capacity, fee_isk, event_date, start_time, end_time, location, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(ownerId, c.title_is, c.title_en, c.short_description_is,
+      c.short_description_en, c.description_is, c.description_en, c.host, c.capacity, c.fee_isk, c.event_date, c.start_time,
       c.end_time, c.location, now, now).lastInsertRowid);
     setBrautir(db, id, values.brautir);
     addImages(db, id, imageFiles);
@@ -312,10 +317,10 @@ export function updateEvent(db, event, values, { addImages: added = [], removeIm
     }
     const c = columns(values);
     const changed = Object.keys(c).filter((key) => c[key] !== event[key]);
-    db.prepare(`UPDATE events SET title_is = ?, title_en = ?, description_is = ?, description_en = ?, host = ?,
-      braut_restricted = ?, capacity = ?, fee_isk = ?, event_date = ?, start_time = ?, end_time = ?,
-      location = ?, updated_at = ? WHERE id = ?`).run(c.title_is, c.title_en, c.description_is, c.description_en, c.host,
-      c.braut_restricted, c.capacity, c.fee_isk, c.event_date, c.start_time, c.end_time,
+    db.prepare(`UPDATE events SET title_is = ?, title_en = ?, short_description_is = ?, short_description_en = ?,
+      description_is = ?, description_en = ?, host = ?, capacity = ?, fee_isk = ?, event_date = ?, start_time = ?, end_time = ?,
+      location = ?, updated_at = ? WHERE id = ?`).run(c.title_is, c.title_en, c.short_description_is, c.short_description_en,
+      c.description_is, c.description_en, c.host, c.capacity, c.fee_isk, c.event_date, c.start_time, c.end_time,
       c.location, toIso(), event.id);
     setBrautir(db, event.id, values.brautir);
     const drop = db.prepare('DELETE FROM event_images WHERE id = ?');

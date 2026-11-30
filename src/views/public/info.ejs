@@ -11,7 +11,7 @@
   <h2><%= t('info.datesHeading') %></h2>
   <dl class="facts">
     <dt><%= t('admin.settings.daysHeading') %></dt>
-    <dd><%= settings.days.length > 0 ? settings.days.map((day) => formatDate(day)).join(', ') : t('admin.settings.notSet') %></dd>
+    <dd><%= settings.days.length > 0 ? formatDays(settings.days) : t('admin.settings.notSet') %></dd>
     <% for (const name of ['signupOpens', 'signupCloses', 'choiceDeadline']) { -%>
     <dt><%= t(`admin.settings.${name}`) %></dt>
     <dd><%= settings[name] ? formatDateTime(settings[name]) : t('admin.settings.notSet') %></dd>
