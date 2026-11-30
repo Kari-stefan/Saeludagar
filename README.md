@@ -522,6 +522,16 @@ The run of 24 November 2026, after milestone 9 (a 4-core cloud machine, Node.js 
 
 A harder run the same day, with every student starting within one second (`--window 1`), also passed, with no 5xx answer and no limit broken. The requests then queue: the front page took about 2 s (p50) and 4 s (p95), and a sign-up 1 s (p50) and 2.9 s (p95). The code from before milestone 9 gave the same times on the same machine that day, so the milestone did not slow sign-up; the run of 20 November, on another cloud machine, was faster (1.3 s and 2.6 s for the front page). The school's server will give other numbers.
 
+The run of 30 November 2026, after milestone 10 (a 4-core cloud machine, Node.js 24.20.0), also passed, with no 5xx answer, no event over its maximum and no student over a limit.
+
+| Request | Count | p50 | p95 | Slowest |
+|---|---|---|---|---|
+| Login | 1,000 | 187 ms | 331 ms | 514 ms |
+| Front page | 1,000 | 13 ms | 56 ms | 144 ms |
+| Sign-up | 6,000 | 6 ms | 34 ms | 146 ms |
+
+The milestone 9 code, run on the same machine that day, gave 10 ms and 36 ms (p50 and p95) for the front page and 4 ms and 21 ms for a sign-up, so this run is slower. The difference comes from the test, not from what the live site does. Express keeps compiled page templates only when the process itself has `NODE_ENV=production`; the test sets that in the site's settings only, so its server compiles the templates again for every request, and milestone 10 made them larger. Run as the live server runs, with `NODE_ENV=production npm run loadtest`, milestone 10 gave 9 ms and 23 ms for the front page and 4 ms and 14 ms for a sign-up, and the milestone 9 code 10 ms and 55 ms, and 4 ms and 29 ms. Milestone 10 did not slow the site.
+
 ## Data protection
 
 The site handles students' kennitölur, names and emails, and many students are under 18. The rules that follow from that are in [CLAUDE.md](CLAUDE.md) under Hard rules, Privacy, and they apply to people as well as to Claude Code.
