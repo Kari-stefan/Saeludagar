@@ -155,7 +155,7 @@ describe('"Notendur án kóða" (BR-75)', () => {
 
     const res = await make(as.admin, 'without-code');
     assert.deepEqual([res.status, res.location], [303, '/admin/codes']);
-    assert.match((await as.admin.get('/admin/codes')).html, /Kóðaskrá búin til: 2 kóðar\. Sæktu hana hér fyrir neðan\./);
+    assert.match((await as.admin.get('/admin/codes')).html, /Kóðaskrá búin til\. Fjöldi kóða: 2\. Sæktu hana hér fyrir neðan\./);
 
     const rows = await fileRows(as.admin);
     assert.deepEqual(rows.map((row) => [row.name, row.email]), [['Sigga Nemandi', 'sigga@example.is'], ['Tumi Kennari', 'tumi@example.is']]);
@@ -331,7 +331,7 @@ describe('the file (BR-75)', () => {
     assert.equal(first.status, 303);
     assert.equal(second.status, 303);
     const pages = [(await admins[0].get('/admin/codes')).html, (await admins[1].get('/admin/codes')).html];
-    const made = pages.findIndex((page) => /Kóðaskrá búin til: 41 kóðar\./.test(page));
+    const made = pages.findIndex((page) => /Kóðaskrá búin til\. Fjöldi kóða: 41\./.test(page));
     assert.notEqual(made, -1);
     assert.match(pages[1 - made], /Verið er að búa til kóðaskrá\. Reyndu aftur eftir augnablik\./);
     const [maker, refused] = made === 0 ? admins : [admins[1], admins[0]];
@@ -393,14 +393,14 @@ describe('the file (BR-75)', () => {
     await make(browser, 'without-code');
     page = (await browser.get('/admin/codes')).html;
     const times = [before, Date.now()].map((ms) => new Date(ms + CODE_FILE_HOLD_MS).toISOString().slice(11, 16));
-    const held = /Kóðaskrá er tilbúin: 2 kóðar\. Hún er aðgengileg hér til kl\. (\d\d:\d\d) og hverfur þá\./.exec(page);
+    const held = /Kóðaskrá er tilbúin\. Fjöldi kóða: 2\. Hún er aðgengileg hér til kl\. (\d\d:\d\d) og hverfur þá\./.exec(page);
     assert.ok(held && times.includes(held[1]), 'the time the file is discarded');
     assert.match(page, /<a class="button" href="\/admin\/codes\/file">Sækja skrána<\/a>/);
     assert.match(page, /Notendur án kóða \(0\)/);
 
     await browser.post('/language', { lang: 'en', returnTo: '/admin/codes' });
     page = (await browser.get('/admin/codes')).html;
-    assert.match(page, /A code file is ready: 2 codes\. It is available here until \d\d:\d\d and is then discarded\./);
+    assert.match(page, /A code file is ready\. Number of codes: 2\. It is available here until \d\d:\d\d and is then discarded\./);
     assert.match(page, /Export verification codes/);
   });
 
@@ -418,15 +418,15 @@ describe('the file (BR-75)', () => {
 
   test('BR-75: the import page shows how many have no code, and the button to the code file only when there are any', async () => {
     let page = (await as.admin.get('/admin/import')).html;
-    assert.match(page, /<p>0 virkir notendur hafa engan kóða\.<\/p>/);
+    assert.match(page, /<p>Virkir notendur án kóða: 0<\/p>/);
     assert.doesNotMatch(page, /href="\/admin\/codes"/);
     await addUser({ name: 'Anna Nemandi' });
     page = (await as.admin.get('/admin/import')).html;
-    assert.match(page, /<p>1 virkir notendur hafa engan kóða\.<\/p>/);
+    assert.match(page, /<p>Virkir notendur án kóða: 1<\/p>/);
     assert.match(page, /<a class="button" href="\/admin\/codes">Flytja út innskráningarkóða<\/a>/);
     await as.admin.post('/language', { lang: 'en', returnTo: '/admin/import' });
     page = (await as.admin.get('/admin/import')).html;
-    assert.match(page, /<p>1 active users have no code\.<\/p>/);
+    assert.match(page, /<p>Active users without a code: 1<\/p>/);
     assert.match(page, /<a class="button" href="\/admin\/codes">Export verification codes<\/a>/);
     await as.admin.post('/language', { lang: 'is', returnTo: '/admin/import' });
   });
@@ -471,6 +471,60 @@ describe('the service on its own (BR-75, BR-76)', () => {
     assert.equal(files.heldFile(1, now).count, 1);
     t.mock.timers.tick(1);
     assert.equal(files.heldFile(1, now), null);
+  });
+
+  test('BR-75: the data for the page has no codes, and the download has the file', async () => {
+    await add({ role: 'student', code: null });
+    const madeAt = new Date('2027-03-01T09:00:00Z');
+    await files.make(1, 'without-code', madeAt);
+    assert.equal('csv' in files.heldFile(1, madeAt), false);
+    assert.equal(JSON.stringify(files.heldFile(1, madeAt)).includes('kodi'), false);
+    const file = files.download(1, madeAt);
+    assert.equal(file.fileName, 'saeludagar-kodar-2027-03-01-0900.csv');
+    assert.match(file.csv, /^\ufeffnafn;netfang;kodi\r\n/);
+    assert.equal(files.download(1, new Date(madeAt.getTime() + CODE_FILE_HOLD_MS)), null, 'an expired file is not served');
+    assert.equal(files.download(2, madeAt), null);
+  });
+
+  test('BR-75: an account that leaves the scope while the file is being made gets no code and is not in the file', async () => {
+    const left = await add({ role: 'student', name: 'Fer Út', code: null });
+    const gotCode = await add({ role: 'student', name: 'Fær Kóða', code: null });
+    const renamed = await add({ role: 'student', name: 'Nýtt Netfang', email: 'gamalt@example.is', code: null });
+    const stays = await add({ role: 'student', name: 'Er Áfram', code: null });
+    const knownHash = await hashCode('654321');
+    const pending = files.make(1, 'without-code'); // the accounts are read before the first await
+    database.db.prepare('UPDATE users SET active = 0 WHERE id = ?').run(left.id);
+    database.db.prepare('UPDATE users SET code_hash = ? WHERE id = ?').run(knownHash, gotCode.id);
+    database.db.prepare('UPDATE users SET email = ? WHERE id = ?').run('nytt@example.is', renamed.id);
+    assert.deepEqual(await pending, { count: 2 });
+    const hash = (id) => database.db.prepare('SELECT code_hash FROM users WHERE id = ?').pluck().get(id);
+    assert.equal(hash(left.id), null, 'the account that left got no code');
+    assert.equal(hash(gotCode.id), knownHash, 'the hash that was there is unchanged');
+    assert.ok(await verifyCode('654321', hash(gotCode.id)));
+    assert.ok(hash(renamed.id) && hash(stays.id));
+    const { csv } = files.download(1);
+    assert.doesNotMatch(csv, /Fer Út|Fær Kóða/);
+    assert.match(csv, /Nýtt Netfang;nytt@example\.is;\d{6}\r\n/, 'the email as it is when written');
+    assert.doesNotMatch(csv, /gamalt@/, 'not the email from before');
+    assert.equal(csv.split('\r\n').length, 4, 'header and two rows');
+  });
+
+  test('BR-75: for all students, an account that stops being an active student while the file is being made is skipped', async () => {
+    const deactivated = await add({ role: 'student', name: 'Óvirkur Nemandi', code: '111111' });
+    const promoted = await add({ role: 'student', name: 'Orðinn Kennari', code: '222222' });
+    const stays = await add({ role: 'student', name: 'Áfram Nemandi', code: '333333' });
+    const before = (id) => database.db.prepare('SELECT code_hash FROM users WHERE id = ?').pluck().get(id);
+    const hashes = [deactivated, promoted, stays].map((user) => before(user.id));
+    const pending = files.make(1, 'all-students');
+    database.db.prepare('UPDATE users SET active = 0 WHERE id = ?').run(deactivated.id);
+    database.db.prepare("UPDATE users SET role = 'teacher' WHERE id = ?").run(promoted.id);
+    assert.deepEqual(await pending, { count: 1 });
+    assert.equal(before(deactivated.id), hashes[0]);
+    assert.equal(before(promoted.id), hashes[1]);
+    assert.notEqual(before(stays.id), hashes[2]);
+    const { csv } = files.download(1);
+    assert.match(csv, /Áfram Nemandi/);
+    assert.doesNotMatch(csv, /Óvirkur Nemandi|Orðinn Kennari/);
   });
 
   test('BR-75: only one file is made at a time, and the flag is released also when making fails', async () => {

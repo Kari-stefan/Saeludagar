@@ -148,7 +148,7 @@ export function adminRouter({ db, kt, accounts, codeFiles }) {
 
   // BR-75: the file this admin holds. Never cached, because it holds codes.
   router.get('/codes/file', (req, res) => {
-    const file = codeFiles.heldFile(req.user.id);
+    const file = codeFiles.download(req.user.id);
     if (!file) {
       setFlash(req, 'info', 'admin.codes.noFile');
       return res.redirect(303, '/admin/codes');

@@ -40,10 +40,11 @@ export function createCodeFiles({ db }) {
     'without-code': db.prepare('SELECT id, name, email FROM users WHERE active = 1 AND code_hash IS NULL'),
     'all-students': db.prepare("SELECT id, name, email FROM users WHERE active = 1 AND role = 'student'"),
   };
-  // §8 step 4: each write applies only to an account still in scope.
+  // §8 step 4: each write applies only to an account still in scope, and returns the name and email
+  // the account has now (undefined when the account is out of scope), so the file shows those.
   const writeHash = {
-    'without-code': db.prepare('UPDATE users SET code_hash = ?, updated_at = ? WHERE id = ? AND active = 1 AND code_hash IS NULL'),
-    'all-students': db.prepare("UPDATE users SET code_hash = ?, updated_at = ? WHERE id = ? AND active = 1 AND role = 'student'"),
+    'without-code': db.prepare('UPDATE users SET code_hash = ?, updated_at = ? WHERE id = ? AND active = 1 AND code_hash IS NULL RETURNING name, email'),
+    'all-students': db.prepare("UPDATE users SET code_hash = ?, updated_at = ? WHERE id = ? AND active = 1 AND role = 'student' RETURNING name, email"),
   };
   const activeUsers = db.prepare(`SELECT id, role, name, email, braut, code_hash IS NOT NULL AS has_code
     FROM users WHERE active = 1`);
@@ -51,9 +52,16 @@ export function createCodeFiles({ db }) {
   const clearCode = db.prepare('UPDATE users SET code_hash = NULL, updated_at = ? WHERE id = ?');
   const deleteSessions = db.prepare('DELETE FROM sessions WHERE user_id = ?');
 
-  // §8 step 4: all the hashes in one transaction. Returns the accounts whose hash was written.
-  const writeHashes = db.transaction((scope, accounts, now) => accounts
-    .filter((account) => writeHash[scope].run(account.hash, now, account.id).changes === 1));
+  // §8 step 4: all the hashes in one transaction. Returns the file rows of the accounts whose hash was
+  // written: their name and email as written, and the code.
+  const writeHashes = db.transaction((scope, accounts, now) => {
+    const rows = [];
+    for (const account of accounts) {
+      const written = writeHash[scope].get(account.hash, now, account.id);
+      if (written) rows.push({ name: written.name, email: written.email, code: account.code });
+    }
+    return rows;
+  });
 
   // BR-75: the numbers the admin home, the import page and the code file page show.
   function counts() {
@@ -67,16 +75,29 @@ export function createCodeFiles({ db }) {
     held.delete(adminId);
   }
 
-  // The file this admin holds, or null. One whose 10 minutes are up is discarded here, if its timer
-  // has not done so yet.
-  function heldFile(adminId, now = new Date()) {
+  // The entry for the file this admin holds, or null. One whose 10 minutes are up is discarded here,
+  // if its timer has not done so yet.
+  function liveEntry(adminId, now) {
     const entry = held.get(adminId);
     if (!entry) return null;
     if (entry.expiresAt <= now.getTime()) {
       discard(adminId);
       return null;
     }
-    return { csv: entry.csv, count: entry.count, fileName: entry.fileName, expiresAt: toIso(new Date(entry.expiresAt)) };
+    return entry;
+  }
+
+  // What the page shows about the file this admin holds, or null. Never the codes (§9 item 10).
+  function heldFile(adminId, now = new Date()) {
+    const entry = liveEntry(adminId, now);
+    if (!entry) return null;
+    return { count: entry.count, fileName: entry.fileName, expiresAt: toIso(new Date(entry.expiresAt)) };
+  }
+
+  // The file this admin holds, to send, or null. Only the download route calls this.
+  function download(adminId, now = new Date()) {
+    const entry = liveEntry(adminId, now);
+    return entry ? { csv: entry.csv, fileName: entry.fileName } : null;
   }
 
   // BR-75, §8 "Making the file", steps 1 to 6. Returns { error: 'busy' } while another file is being
@@ -143,5 +164,5 @@ export function createCodeFiles({ db }) {
     return { user };
   });
 
-  return { counts, heldFile, make, search, invalidate };
+  return { counts, heldFile, download, make, search, invalidate };
 }
