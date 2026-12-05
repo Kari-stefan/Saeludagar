@@ -15,7 +15,7 @@ There is no linter, formatter, type checker or coverage tool in this repository.
 | A UI text | `src/i18n/is.json` | the same key in `src/i18n/en.json`; restart the server |
 | A browser script | `public/js/points.js` | `<script src="/js/NAME.js" defer></script>` in the view; `public/js/menu.js` for a script every page loads |
 | A style | `scss/_forms.scss` | `@use` line in `scss/main.scss` only for a new partial; `npm run build:css` |
-| An email template | `src/views/emails/new_code.ejs` | `emails.<kind>.*` in both i18n files; `queueEmail` in `src/services/email.js`; `test/email.test.js` |
+| A CSV download | `src/services/export.js` (the office export, `exportCsv`), `src/services/codefile.js` (the code file) | a route that sends it with `Content-Disposition: attachment` and `Cache-Control: no-store`; `test/export.test.js`, `test/code-file.test.js` |
 | An admin page | `src/routes/admin.js` (`/settings`), `src/views/admin/settings.ejs`; for a page with a GET filter and paging, `src/routes/admin.js` (`/audit`), `src/views/admin/audit.ejs` | `pages.*` and `admin.*` texts; `test/settings.test.js` |
 | A command-line script | `scripts/create-admin.js` | an entry in `package.json` `scripts`; `test/create-admin.test.js` |
 | A test | `test/points.test.js` | `test/helpers.js` only if several files need the new helper |
@@ -25,9 +25,9 @@ There is no linter, formatter, type checker or coverage tool in this repository.
 - Use ES modules (`"type": "module"` in `package.json`). Always write the `.js` extension in relative imports. Use named exports only; no file has a default export and none uses `require`.
 - Order imports as in `src/app.js`: `node:` modules, then packages, then your own files.
 - Check a package's current documentation before you use its API. Several packages in the table in [AGENT_START.md](AGENT_START.md) §10 had recent major releases, so an API you remember may have changed.
-- Pass dependencies in; do not import a shared database. `createApp({ config, db })` in `src/app.js` builds the app, and every router is a factory called with what it needs: `studentRouter({ db })`, `adminRouter({ config, db, kt, accounts })`. Services take `db` as their first argument. Reason: tests build a site with a temporary database (`test/helpers.js`).
+- Pass dependencies in; do not import a shared database. `createApp({ config, db })` in `src/app.js` builds the app, and every router is a factory called with what it needs: `studentRouter({ db })`, `adminRouter({ db, kt, accounts, codeFiles })`. Services take `db` as their first argument. Reason: tests build a site with a temporary database (`test/helpers.js`).
 - Name files in lower camelCase or one lower-case word (`src/db/sessionStore.js`, `src/services/signups.js`). Scripts and browser scripts use kebab-case (`scripts/create-admin.js`, `public/js/card-signup.js`).
-- Name functions in camelCase. Router factories end in `Router`; factories that close over dependencies start with `create` (`createApp`, `createAccounts`, `createMailer`). Constants are `UPPER_SNAKE` (`POINTS_PER_ATTENDANCE`).
+- Name functions in camelCase. Router factories end in `Router`; factories that close over dependencies start with `create` (`createApp`, `createAccounts`, `createMessageCooldown`). Constants are `UPPER_SNAKE` (`POINTS_PER_ATTENDANCE`).
 - Keep the absence-point and sign-up limits (BR-47) in `src/config.js`. Limits of one feature sit at the top of its own file with the BR in a comment (`MAX_FAILED_LOGINS = 5; // BR-05` in `src/services/accounts.js`).
 - Format as the existing files do: 2-space indent, single quotes, semicolons, trailing commas in multi-line literals, `const` unless reassigned. Most SQL sits in template literals. There is no line-length rule: most lines are under 120 characters and some are longer. Match the file.
 - Write comments in English, above the function or block, saying what it does and which rule it serves. Cite the rule by ID (`BR-31`) or the spec section (`AGENT_START §8`, `§9 item 6`). See the comment above `givePoints` in `src/services/choices.js`.
@@ -57,7 +57,7 @@ There is no linter, formatter, type checker or coverage tool in this repository.
 
 - Escape all data with `<%= %>`. Use `<%- %>` only to include your own partials: every use under `src/views/` is an `include(...)`. Reason: AGENT_START §9 item 5.
 - Start a view with `<%- include('../partials/header', { pageTitle: t('pages.points') }) %>` and end it with `<%- include('../partials/footer') %>`. Put a `<%# ... -%>` comment at the top saying what the page is and which rule it serves. Use the field partial `src/views/partials/field.ejs` for labelled inputs and `form-errors.ejs` plus `flash.ejs` for messages.
-- Views get `t`, `lang`, `formatDate`, `formatDateTime`, `formatDays` (the Sæludagar days as ranges, §11), `formatTimeRange`, `formatTimes` (the times on an event card, without "kl.", §11), `formatFee`, `eventText`, `currentUser`, `csrfToken`, `existingCsrfToken` and `takeFlash` from middleware (`applyLanguage` in `src/middleware/language.js`), not from the route. A route passes only page data: `res.render('student/points', { points })`. The view path has no extension and is relative to `src/views/`.
+- Views get `t`, `lang`, `formatDate`, `formatDateTime`, `formatTime`, `formatDays` (the Sæludagar days as ranges, §11), `formatTimeRange`, `formatTimes` (the times on an event card, without "kl.", §11), `formatFee`, `eventText`, `currentUser`, `csrfToken`, `existingCsrfToken` and `takeFlash` from middleware (`applyLanguage` in `src/middleware/language.js`), not from the route. A route passes only page data: `res.render('student/points', { points })`. The view path has no extension and is relative to `src/views/`.
 - Put the CSRF field in every form that changes state:
 
 ```html
@@ -66,10 +66,9 @@ There is no linter, formatter, type checker or coverage tool in this repository.
 
 - Never write an inline `<script>`, a `style="..."` attribute or an event-handler attribute such as `onclick`. The CSP is `script-src 'self'; style-src 'self'`. Test: `security headers: strict CSP without inline styles or scripts` in `test/smoke.test.js` checks the header. No test scans the views for inline styles or handlers, so check by hand. Use a class and a `data-` attribute for script hooks (`data-points-form`).
 - Put every text in both `src/i18n/is.json` and `src/i18n/en.json` under the same key. Test: `BR-59: is.json and en.json contain exactly the same keys` in `test/smoke.test.js`. Never hard-code text in a view, route or service. Missing English falls back to Icelandic, but the test fails.
-- Name keys in camelCase, nested by area: `pages.points`, `points.errors.closed`, `admin.settings.errors.day`. Page titles are `pages.*`, a service's failure keys are `<area>.errors.*`. Email sections are `emails.<kind>` with the snake_case file name (`emails.new_code`). Placeholders are `{name}`, filled by `t('nav.signedIn', { name })`.
+- Name keys in camelCase, nested by area: `pages.points`, `points.errors.closed`, `admin.settings.errors.day`. Page titles are `pages.*`, a service's failure keys are `<area>.errors.*`. Placeholders are `{name}`, filled by `t('nav.signedIn', { name })`.
 - Write "viðburður" in Icelandic, never "atburður". Tests: `BR-61: Icelandic strings say "viðburður", never "atburður"` in `test/smoke.test.js` and one in `test/design.test.js`.
 - Texts are read once at server start (`src/i18n/index.js`). Restart the server after editing them.
-- Email templates in `src/views/emails/` are plain text rendered once per language, Icelandic first (BR-52). They get `languages`, so loop with `languages.forEach(({ t }, index) => ...)` as `new_code.ejs` does. `<%= %>` does not HTML-escape there.
 
 ## Browser scripts
 
@@ -100,16 +99,15 @@ These need the project owner's approval first; see [../CLAUDE.md](../CLAUDE.md).
 
 ## Tests
 
-- Put tests in `test/`, one file per feature, named `<topic>.test.js` in kebab-case (`test/new-code.test.js`). `test/helpers.js` is shared setup. Use `node:test` and `node:assert/strict`, import from `../src/...` and `./helpers.js`.
+- Put tests in `test/`, one file per feature, named `<topic>.test.js` in kebab-case (`test/signups.test.js`). `test/helpers.js` is shared setup. Use `node:test` and `node:assert/strict`, import from `../src/...` and `./helpers.js`.
 - Add a test to the file that already covers the page or rule: search `test/` for the page's address or the BR ID. Inside the file, put it in the `describe` block whose setup it needs. Start a new file only for a new feature.
 - A new test must pass when run alone. Create what it checks (`insertEvent`, `site.addUser`) instead of building on what an earlier test left behind, and run it by name before you report. `test/points.test.js` shows the pattern: it empties its tables in `beforeEach`. Some older blocks build on each other and fail when run alone, such as `co-teachers and who manages what` in `test/events.test.js`. Do not copy that.
 - A syntax error in a test file shows as one failing test for the whole file, and the pass count drops by the number of tests in that file.
 - Helpers in `test/helpers.js`:
   - `startSite(env)` starts the app on a random port with a temporary database and upload folder. Call `site.close()` in `after`.
-  - `site.addUser({ role, name, email, isAdmin, code })` inserts an account with a known code and returns `{ id, kennitala, code }`. Kennitölur count up from `0000000001`.
+  - `site.addUser({ role, name, email, isAdmin, code })` inserts an account with a known code and returns `{ id, kennitala, code }`. Kennitölur count up from `0000000001`. A test gets a login code from `site.addUser(...)`; nothing is sent, so there is no email to read it from (BR-74).
   - `site.browser()` returns a `Browser` with a cookie jar. `browser.login(kennitala, code)`, `get(url)`, `post(url, form)` (adds the CSRF token from the session's page; a guest's front page has none, so it is read from `/login`), `request(method, url, form)` (adds none, for testing a missing token). Each returns `{ status, location, html }`.
   - `browser.postForm(url, fields, files)` posts a multipart form such as the event form. `browser.upload(url, bytes, { token, filename })` posts a CSV file.
-  - `site.sendEmails()` runs the outbox worker once and returns the emails sent. `codeFrom(email)` reads the 6-digit code from one.
   - `insertEvent(db, ownerId, fields)` inserts an event and its Sæludagar day and returns its id.
   - `TEST_IMAGES` holds tiny real images without metadata (`jpg`, `progressiveJpg`, `png`, `webp`); use them for event images, since a file that is not a readable image is refused (BR-71). `jpegWithMetadata(jpeg, { orientation, icc })` and `exifTiff({ orientation })` add the metadata a phone writes, every text of it containing `SECRET` and the GPS position containing `GPS_NUMBER`.
   - `tempDatabase()` gives a migrated temporary database (`{ db, remove() }`) for tests without a server. `testConfig(env)` builds a config with test keys.
@@ -162,7 +160,7 @@ Commit or push only when you are asked to; the rules are in [../CLAUDE.md](../CL
 - `npm install` can print an audit notice that suggests `npm audit fix`. Do not act on it yourself: upgrading a package and running `npm audit fix` are on the "Ask first" list in [../CLAUDE.md](../CLAUDE.md).
 - Stored times are UTC ISO strings. Iceland is UTC+0 all year, so stored time is local time; the formatters in `src/i18n/index.js` still name `Atlantic/Reykjavik`.
 - The error handler logs only the stack of an error, never its body, because body-parser errors carry the raw form, which can hold a kennitala or a code (`src/middleware/errors.js`). Keep it that way. The privacy rules are in [../CLAUDE.md](../CLAUDE.md).
-- Emails never carry a login code in the outbox payload (`src/services/email.js`); codes are made when the email is sent.
+- The code file is the only place a plain login code exists (`src/services/codefile.js`, BR-75). Never write a code to a log, the audit log, the database or a flash message, and never keep a file on disk; the site stores only hashes.
 - Names sort in Icelandic order with `new Intl.Collator('is')`, not with SQL `ORDER BY` or `localeCompare` (`src/services/signups.js`).
 - A session cookie named `sid` is the only cookie (BR-57). The language and theme live in the session, so do not add a cookie for a new preference.
-- Calling `csrfToken()` writes the session, which starts one and sets the cookie. A page a guest can open must not call it, except `/login` and `/login/new-code` (BR-70); give guests a link to `/login` instead of a form.
+- Calling `csrfToken()` writes the session, which starts one and sets the cookie. A page a guest can open must not call it, except `/login` (BR-70); give guests a link to `/login` instead of a form.

@@ -10,6 +10,7 @@ import { flash } from './middleware/flash.js';
 import { languageMiddleware } from './middleware/language.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { createAccounts } from './services/accounts.js';
+import { createCodeFiles } from './services/codefile.js';
 import { excerpt } from './services/events.js';
 import { IMAGE_NAME } from './services/images.js';
 import { kennitalaCrypto } from './services/crypto.js';
@@ -31,6 +32,7 @@ export function createApp({ config, db, sessionStore = new SqliteSessionStore(db
   }
   const kt = kennitalaCrypto(config);
   const accounts = createAccounts({ db, kt });
+  const codeFiles = createCodeFiles({ db }); // BR-75: held in this app's memory only
 
   const app = express();
   app.set('views', path.join(ROOT_DIR, 'src', 'views'));
@@ -93,7 +95,7 @@ export function createApp({ config, db, sessionStore = new SqliteSessionStore(db
   app.use(authRouter({ accounts }));
   app.use(studentRouter({ db }));
   app.use('/teacher', teacherRouter({ config, db }));
-  app.use('/admin', adminRouter({ db, kt, accounts }));
+  app.use('/admin', adminRouter({ db, kt, accounts, codeFiles }));
 
   app.use(notFound);
   app.use(errorHandler);

@@ -4,6 +4,13 @@
 <%- include('../partials/flash') %>
 <p><%= t('import.current', { count: activeStudents }) %>
   <%= brautir.length > 0 ? t('import.brautir', { list: brautir.join(', ') }) : t('import.noBrautir') %></p>
+<%# BR-75: after an import, the admin is led on to the code file. -%>
+<p><%= t('import.withoutCode', { count: codeCounts.withoutCode }) %></p>
+<% if (codeCounts.withoutCode > 0) { -%>
+<div class="button-row">
+  <a class="button" href="/admin/codes"><%= t('import.codesLink') %></a>
+</div>
+<% } -%>
 
 <% if (locals.preview) { -%>
 <h2><%= t('import.previewHeading') %></h2>

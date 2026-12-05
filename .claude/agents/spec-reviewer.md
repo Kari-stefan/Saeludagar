@@ -40,7 +40,7 @@ Also read `CLAUDE.md`: the hard rules, the never-touch list and the definition o
 3. **Security and privacy (§9).**
    - Go through checklist items 1–13.
    - Look for real-looking kennitölur in code, tests or fixtures; only fake ones such as `0000000001` are allowed.
-   - Look for kennitölur, codes or email bodies in logs, and for secrets or `.env` in the repo.
+   - Look for kennitölur, codes or email addresses in logs, and for secrets or `.env` in the repo.
    - Check for SQL built from strings, unescaped EJS output (`<%-` with data), missing CSRF or authorization checks, and rate limiting by IP.
 4. **Conventions.**
    - UI text must not be hard-coded outside `src/i18n/`.

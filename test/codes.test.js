@@ -4,11 +4,11 @@ import crypto from 'node:crypto';
 import { generateCode, hashCode, verifyCode } from '../src/services/codes.js';
 
 describe('login codes (BR-06)', () => {
-  test('BR-06: a code is 6 digits from crypto.randomInt, zero-padded', (t) => {
-    for (let i = 0; i < 200; i += 1) assert.match(generateCode(), /^\d{6}$/);
-    const randomInt = t.mock.method(crypto, 'randomInt', () => 42);
-    assert.equal(generateCode(), '000042');
-    assert.deepEqual(randomInt.mock.calls[0].arguments, [0, 1_000_000]);
+  test('BR-06: a code is 6 digits from crypto.randomInt and never starts with 0', (t) => {
+    for (let i = 0; i < 5000; i += 1) assert.match(generateCode(), /^[1-9]\d{5}$/);
+    const randomInt = t.mock.method(crypto, 'randomInt', () => 100_000);
+    assert.equal(generateCode(), '100000');
+    assert.deepEqual(randomInt.mock.calls[0].arguments, [100_000, 1_000_000]);
   });
 
   test('BR-06: codes are stored only as salted scrypt hashes', async () => {

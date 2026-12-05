@@ -286,26 +286,27 @@ describe('teacher accounts (BR-10 to BR-12)', () => {
 
   test('§6, BR-74: the admin home links to every admin page and shows no email queue', async () => {
     const page = await adminBrowser.get('/admin');
-    for (const path of ['settings', 'import', 'teachers', 'events', 'export', 'purge', 'audit']) {
+    for (const path of ['settings', 'import', 'codes', 'teachers', 'events', 'export', 'purge', 'audit']) {
       assert.match(page.html, new RegExp(`href="/admin/${path}"`));
     }
     assert.doesNotMatch(page.html, /Í biðröð|Tókst ekki að senda|Senda kóða/);
   });
 
-  test('§6: the admin home is a bento grid of seven cards, each a link with an icon, a title and a description', async () => {
+  test('§6, BR-75: the admin home is a bento grid of eight cards, each a link with an icon, a title and a description', async () => {
     const page = await adminBrowser.get('/admin');
     const cards = [...page.html.matchAll(/<li class="bento__item bento__item--(\w+)"><a class="bento__card" href="([^"]+)">([\s\S]*?)<\/a><\/li>/g)];
     assert.deepEqual(cards.map((m) => [m[1], m[2]]), [
-      ['settings', '/admin/settings'], ['import', '/admin/import'], ['teachers', '/admin/teachers'],
+      ['settings', '/admin/settings'], ['import', '/admin/import'], ['codes', '/admin/codes'], ['teachers', '/admin/teachers'],
       ['events', '/admin/events'], ['export', '/admin/export'], ['purge', '/admin/purge'], ['audit', '/admin/audit'],
     ]);
-    const titles = ['Dagsetningar og frestir', 'Innflutningur nemenda', 'Viðburðastjórar', 'Allir viðburðir', 'Útflutningur fyrir skrifstofu', 'Hreinsun gagna', 'Aðgerðaskrá'];
+    const titles = ['Dagsetningar og frestir', 'Innflutningur nemenda', 'Innskráningarkóðar', 'Viðburðastjórar', 'Allir viðburðir', 'Útflutningur fyrir skrifstofu', 'Hreinsun gagna', 'Aðgerðaskrá'];
     cards.forEach((m, i) => {
       assert.match(m[3], /<span class="bento__icon"><svg class="icon"/, m[1]);
       assert.ok(m[3].includes(`<span class="bento__title">${titles[i]}</span>`), m[1]);
       assert.match(m[3], /<span class="bento__text">[^<]{15,}<\/span>/, m[1]);
     });
     assert.match(page.html, /Lestu inn nemendalista úr CSV-skrá\./);
+    assert.match(cards[2][3], /<span class="bento__meta"><span>Án kóða: \d+<\/span><\/span>/, 'the count is on the "Innskráningarkóðar" card');
     assert.doesNotMatch(page.html, /<h2>Dagsetningar og frestir<\/h2>|<h2>Tölvupóstur<\/h2>|<dl class="facts">/);
     assert.equal(page.html.match(/<h2[ >]/g), null, 'the cards are not headings');
     await adminBrowser.post('/language', { lang: 'en', returnTo: '/admin' });

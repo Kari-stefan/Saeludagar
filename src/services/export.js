@@ -4,9 +4,10 @@ import { choiceWindow } from './choices.js';
 
 // BR-48 and AGENT_START §8 "Absence-system handoff": the office export. UTF-8 with a BOM, ';' as
 // the delimiter and CRLF after every line, so that it opens correctly in Excel with Icelandic settings.
+// The code file (BR-75) is built from the same parts.
 const collator = new Intl.Collator('is');
-const BOM = '﻿';
-const CRLF = '\r\n';
+export const BOM = '﻿';
+export const CRLF = '\r\n';
 const HEADER = ['kennitala', 'nafn', 'braut', 'afangi', 'stig', 'vidburdur', 'dagsetning', 'merkt_af'];
 // BR-48: who marked the attendance, by the role of that account; admins are teacher accounts. Empty
 // when the account is gone (attendance_marked_by is then NULL).
@@ -17,7 +18,7 @@ const MARKED_BY = { teacher: 'kennari', student: 'nemandi' };
 const FORMULA_START = /^[=+\-@|\t\r\n]/;
 const NEEDS_QUOTES = /[;"\r\n]/;
 
-function textField(value) {
+export function textField(value) {
   let text = String(value ?? '');
   if (FORMULA_START.test(text)) text = `'${text}`;
   return NEEDS_QUOTES.test(text) ? `"${text.replaceAll('"', '""')}"` : text;

@@ -54,6 +54,7 @@ describe('app shell', () => {
       ['admin', '/admin', 'Stjórnendasvæði'],
       ['admin', '/admin/settings', 'Dagsetningar og frestir'],
       ['admin', '/admin/import', 'Innflutningur nemenda'],
+      ['admin', '/admin/codes', 'Innskráningarkóðar'],
       ['admin', '/admin/teachers', 'Viðburðastjórar'],
       ['admin', '/admin/events', 'Allir viðburðir'],
       ['admin', '/admin/export', 'Útflutningur fyrir skrifstofu'],

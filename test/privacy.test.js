@@ -89,6 +89,54 @@ describe('privacy (BR-57, BR-19)', () => {
       await site.close();
     }
   });
+
+  test('BR-75, BR-19, §9 item 10: after a code file is made, no code and no kennitala is in the database file or the logs', async (t) => {
+    const lines = [];
+    for (const method of ['log', 'info', 'warn', 'error', 'debug']) {
+      t.mock.method(console, method, (...args) => lines.push(args.map(String).join(' ')));
+    }
+    const site = await startSite();
+    try {
+      const admin = await site.addUser({ isAdmin: true, email: 'stjornandi@example.is' });
+      const people = [
+        await site.addUser({ role: 'student', name: 'Gunna Nemandi', email: 'gunna@example.is', code: null }),
+        await site.addUser({ role: 'student', name: 'Siggi Nemandi', email: 'siggi@example.is', code: '234567' }),
+        await site.addUser({ name: 'Jón Kennari', email: 'jon@example.is', code: null }),
+      ];
+      const browser = site.browser();
+      await browser.login(admin.kennitala, admin.code);
+      const codes = [];
+      const download = async () => {
+        const text = (await browser.get('/admin/codes/file')).html;
+        codes.push(...[...text.matchAll(/;(\d{6})\r\n/g)].map((m) => m[1]));
+      };
+      assert.equal((await browser.post('/admin/codes', { action: 'make', scope: 'without-code' })).status, 303);
+      await download();
+      assert.equal((await browser.post('/admin/codes', { action: 'make', scope: 'all-students', confirm: '1' })).status, 303);
+      await download();
+      assert.equal(codes.length, 4);
+      await browser.get('/admin/codes?search=Nemandi');
+      await browser.post('/admin/codes', { action: 'invalidate', id: String(people[1].id) });
+      await browser.post('/admin/codes', { action: 'invalidate', id: String(admin.id) });
+      await site.browser().login(people[0].kennitala, codes[0]);
+
+      const kennitolur = [admin, ...people].map((person) => person.kennitala);
+      const secrets = [...codes, ...kennitolur, ...kennitolur.map((k) => `${k.slice(0, 6)}-${k.slice(6)}`)];
+      const search = () => {
+        for (const file of [site.dbFile, `${site.dbFile}-wal`, `${site.dbFile}-shm`].filter((name) => fs.existsSync(name))) {
+          const bytes = fs.readFileSync(file);
+          for (const secret of secrets) assert.equal(bytes.includes(secret), false, `${secret} found in ${file}`);
+        }
+      };
+      search();
+      site.db.pragma('wal_checkpoint(TRUNCATE)');
+      search();
+      const log = lines.join('\n');
+      for (const secret of [...secrets, '@example.is']) assert.ok(!log.includes(secret), `${secret} in the logs`);
+    } finally {
+      await site.close();
+    }
+  });
 });
 
 describe('the privacy notice (BR-58)', () => {
