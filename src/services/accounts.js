@@ -1,12 +1,10 @@
 import { toIso } from '../db/index.js';
 import { normalizeKennitala } from './crypto.js';
 import { generateCode, hashCode, verifyCode } from './codes.js';
-import { priorityOf, queueEmail } from './email.js';
 import { audit } from './audit.js';
 
 export const MAX_FAILED_LOGINS = 5; // BR-05
 export const LOCKOUT_MS = 15 * 60 * 1000; // BR-05
-export const NEW_CODE_INTERVAL_MS = 10 * 60 * 1000; // BR-08
 
 const KENNITALA_TAKEN = 'admin.teachers.errors.kennitalaTaken';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -47,7 +45,7 @@ function toTeacher(row) {
   };
 }
 
-export function createAccounts({ db, kt, newCodeLimit = true }) {
+export function createAccounts({ db, kt }) {
   const userByHmac = db.prepare('SELECT * FROM users WHERE kennitala_hmac = ?');
   const userById = db.prepare('SELECT * FROM users WHERE id = ?');
   const isActive = db.prepare('SELECT active FROM users WHERE id = ?').pluck();
@@ -55,7 +53,6 @@ export function createAccounts({ db, kt, newCodeLimit = true }) {
   const allEventManagers = db.prepare('SELECT * FROM users WHERE is_event_manager = 1');
   const promotableStudents = db.prepare("SELECT id, name, braut FROM users WHERE role = 'student' AND active = 1 AND is_event_manager = 0");
   const setFailures = db.prepare('UPDATE users SET failed_logins = ?, locked_until = ?, updated_at = ? WHERE id = ?');
-  const setCodeRequested = db.prepare('UPDATE users SET code_requested_at = ?, updated_at = ? WHERE id = ?');
   const setActive = db.prepare('UPDATE users SET active = ?, updated_at = ? WHERE id = ?');
   const setAdmin = db.prepare('UPDATE users SET is_admin = ?, updated_at = ? WHERE id = ?');
   const setEventManager = db.prepare('UPDATE users SET is_event_manager = ?, updated_at = ? WHERE id = ?');
@@ -99,46 +96,17 @@ export function createAccounts({ db, kt, newCodeLimit = true }) {
     };
   }
 
-  // The outbox worker generates the code when it sends the email (AGENT_START §8). A person never
-  // has more than one code email waiting (BR-07, BR-08): an older one would overwrite the newer
-  // code when it was sent. Rows that used up their retries (next_try_at NULL) stay for the failed count.
-  // The new row goes in before the older ones are deleted: SQLite gives a new row the highest id
-  // plus one, so deleting first could hand it the id of the email the worker is sending right now.
-  // With the same kind, user and second, the worker could not tell the two apart (src/jobs/outbox.js)
-  // and would delete the new one unsent once the old email had gone.
-  const dropOlderCodes = db.prepare(`DELETE FROM email_outbox WHERE user_id = ? AND next_try_at IS NOT NULL
-    AND kind IN ('student_code', 'new_code', 'teacher_code') AND id < ?`);
-  const lastRowId = db.prepare('SELECT last_insert_rowid()').pluck();
-  const queueCode = db.transaction((userId, kind) => {
-    const now = toIso();
-    setCodeRequested.run(now, now, userId);
-    queueEmail(db, { kind, userId });
-    dropOlderCodes.run(userId, lastRowId.get());
-  });
-
-  // BR-08: at most one new code per kennitala every 10 minutes, for active accounts only
-  // (newCodeLimit is false only for testing in development; see src/config.js).
-  // The caller shows the same message whatever happens here.
-  const requestNewCode = db.transaction((kennitala) => {
-    const user = userByHmac.get(kt.hmac(kennitala));
-    if (user?.active !== 1) return;
-    if (newCodeLimit && user.code_requested_at
-      && Date.now() - Date.parse(user.code_requested_at) < NEW_CODE_INTERVAL_MS) return;
-    queueCode(user.id, 'new_code');
-  });
-
   function insertTeacherRow({ name, email, kennitala }, isAdmin, codeHash) {
     const now = toIso();
     const result = insertTeacher.run(isAdmin ? 1 : 0, kt.hmac(kennitala), kt.encrypt(kennitala), name, email, codeHash, now, now);
     return Number(result.lastInsertRowid);
   }
 
-  // BR-10, BR-12. Takes the values from validateTeacher. Returns { id } or { error }.
+  // BR-10, BR-12. Takes the values from validateTeacher. The account has no code until the next
+  // code file (BR-75), and nothing is sent (BR-74). Returns { id } or { error }.
   const createTeacher = db.transaction((fields) => {
     if (userByHmac.get(kt.hmac(fields.kennitala))) return { error: KENNITALA_TAKEN };
-    const id = insertTeacherRow(fields, false, null);
-    queueCode(id, 'teacher_code');
-    return { id };
+    return { id: insertTeacherRow(fields, false, null) };
   });
 
   // BR-13: the first admin, made by scripts/create-admin.js, which prints the code once.
@@ -161,16 +129,6 @@ export function createAccounts({ db, kt, newCodeLimit = true }) {
   // The functions below return null when there is no such teacher, otherwise { teacher } or
   // { teacher, error }. An admin cannot deactivate their own account or remove their own
   // admin rights (BR-11).
-
-  // BR-11: an admin sends a teacher a new code.
-  const sendTeacherCode = db.transaction((teacherId) => {
-    const row = teacherById.get(teacherId);
-    if (!row) return null;
-    const teacher = toTeacher(row);
-    if (!teacher.active) return { teacher, error: 'admin.teachers.errors.inactive' };
-    queueCode(teacher.id, 'teacher_code');
-    return { teacher };
-  });
 
   // BR-11: deactivating deletes the teacher's sessions (AGENT_START §8). Their events stay theirs
   // until an admin moves them (BR-72); `owned` says how many, for the message.
@@ -223,57 +181,12 @@ export function createAccounts({ db, kt, newCodeLimit = true }) {
     return { manager: { ...manager, isEventManager: false }, ownership };
   });
 
-  // BR-07: "Senda kóða" queues a student_code email for every active student; the worker generates
-  // each code when it sends it, so a student's previous code works until then. The bulk kind has
-  // the lowest priority, so other emails go first, and the worker keeps to SMTP_MAX_PER_MINUTE
-  // (BR-53). A student who already has any code email waiting is left out: they are already
-  // getting a fresh code.
-  const queueStudentCodes = db.prepare(`INSERT INTO email_outbox (kind, priority, user_id, created_at, next_try_at)
-    SELECT 'student_code', ?, id, ?, ? FROM users
-    WHERE role = 'student' AND active = 1 AND NOT EXISTS (SELECT 1 FROM email_outbox
-      WHERE kind IN ('student_code', 'new_code', 'teacher_code') AND user_id = users.id AND next_try_at IS NOT NULL)`);
-  const markStudentCodesRequested = db.prepare(`UPDATE users SET code_requested_at = ?, updated_at = ?
-    WHERE role = 'student' AND active = 1`);
-  const studentCodeRows = db.prepare(`SELECT COUNT(*) FILTER (WHERE next_try_at IS NOT NULL) AS queued,
-    COUNT(*) FILTER (WHERE next_try_at IS NULL) AS failed FROM email_outbox WHERE kind = 'student_code'`);
-  const activeStudents = db.prepare("SELECT COUNT(*) FROM users WHERE role = 'student' AND active = 1").pluck();
-  const activeStudentIds = db.prepare("SELECT id FROM users WHERE role = 'student' AND active = 1").pluck();
-  // Students of the latest send whose code has gone: still active (the worker drops emails to
-  // inactive accounts unsent) and with no code email left, waiting or failed. A new_code that
-  // replaced the bulk email, or that was waiting when the send was made, counts as left too.
-  const sentOf = db.prepare(`SELECT COUNT(*) FROM users WHERE id IN (SELECT value FROM json_each(?)) AND active = 1
-    AND NOT EXISTS (SELECT 1 FROM email_outbox WHERE kind IN ('student_code', 'new_code', 'teacher_code')
-      AND user_id = users.id)`).pluck();
-
-  // The students of the latest send, for the "sent" count on the page. Only this process knows
-  // them, so the count is gone after a restart; queued and failed always come from the outbox.
-  let lastSend = null;
-
-  const sendStudentCodes = db.transaction(() => {
-    const now = toIso();
-    const count = queueStudentCodes.run(priorityOf('student_code'), now, now).changes;
-    markStudentCodesRequested.run(now, now);
-    if (count > 0) lastSend = { at: now, ids: JSON.stringify(activeStudentIds.all()) };
-    return count;
-  });
-
-  // §6: the number of active students and the progress (queued / sent / failed).
-  function studentCodeStatus() {
-    const { queued, failed } = studentCodeRows.get();
-    const sent = lastSend ? sentOf.get(lastSend.ids) : null;
-    return { activeStudents: activeStudents.get(), queued, failed, sent, lastSentAt: lastSend?.at ?? null };
-  }
-
   return {
     login,
-    requestNewCode,
-    sendStudentCodes,
-    studentCodeStatus,
     createTeacher,
     createAdmin,
     listEventManagers,
     listPromotableStudents,
-    sendTeacherCode,
     setTeacherActive,
     setTeacherAdmin,
     promoteStudentToEventManager,

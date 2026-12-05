@@ -1,8 +1,7 @@
 <%#
-  BR-50: a message to everyone signed up. Subject and text, written in any language. It is sent
-  from the school's noreply address, with the teacher as Reply-To, and kept for "Tilkynningar" on
-  the event page (BR-73). The top is the management page's (§6): "Til baka", the page's name over
-  the event's title.
+  BR-50: a message to everyone signed up. Subject and text, written in any language. It is posted
+  to "Tilkynningar" on the event page (BR-73) and nothing is emailed (BR-74). The top is the
+  management page's (§6): "Til baka", the page's name over the event's title.
 -%>
 <% const title = eventText(event, 'title'); -%>
 <%- include('../partials/header', { pageTitle: `${t('pages.message')}: ${title}` }) %>
@@ -13,23 +12,18 @@
   <p class="manage-head__meta"><%= formatDate(event.event_date) %>, <%= formatTimeRange(event.start_time, event.end_time) %> · <%= event.location %></p>
 </div>
 <%- include('../partials/form-errors', { errors }) %>
-<% if (errors.recipients) { -%>
-<div class="alert alert--error"><p><%= t(errors.recipients) %></p></div>
-<% } -%>
 <% if (errors.cooldown) { -%>
 <div class="alert alert--error"><p><%= t(errors.cooldown, { minutes }) %></p></div>
 <% } -%>
 <section class="panel message-panel">
-<p class="message-panel__recipients"><%= t('message.recipients', { count: recipients }) %></p>
 <div class="message-panel__notes">
   <p class="field__hint"><%= t('message.help') %> <%= t('events.form.required') %></p>
-  <p class="field__hint"><%= t('message.kept') %></p>
 </div>
 <form class="form form--wide" method="post" action="/teacher/events/<%= event.id %>/message">
   <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
   <%- include('../partials/field', { name: 'subject', label: t('message.subject'), value: values.subject ?? '', required: true, maxlength: limits.subject, error: errors.subject }) %>
   <%- include('../partials/field', { name: 'body', label: t('message.body'), hint: t('message.bodyHint'), type: 'textarea', value: values.body ?? '', required: true, maxlength: limits.body, error: errors.body }) %>
-  <button type="submit" class="button"<% if (recipients === 0) { %> disabled<% } %>><%= t('message.send') %></button>
+  <button type="submit" class="button"><%= t('message.send') %></button>
 </form>
 </section>
 <%- include('../partials/footer') %>

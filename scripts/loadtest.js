@@ -1,10 +1,10 @@
 // npm run loadtest: the 1,000-student sign-up load test (AGENT_START §13, M8). Fake data only.
 //
 // Isolation: the script never uses the developer's settings. `npm run loadtest` reads .env, but
-// DATABASE_PATH, UPLOAD_DIR, BACKUP_DIR, the kennitala keys, SESSION_SECRET and every SMTP_* value
-// in the environment are ignored. The script makes its own temporary folder under the OS temp
-// directory, with a fresh database and fresh random keys, and removes it when it finishes, fails or
-// is interrupted (Ctrl+C, SIGTERM).
+// DATABASE_PATH, UPLOAD_DIR, BACKUP_DIR, the kennitala keys and SESSION_SECRET in the environment
+// are ignored. The script makes its own temporary folder under the OS temp directory, with a fresh
+// database and fresh random keys, and removes it when it finishes, fails or is interrupted
+// (Ctrl+C, SIGTERM).
 //
 // The server under test is the real entry point (src/server.js) in its own process, in production
 // mode as on the school's server. The script plays nginx: every request says it came over HTTPS.

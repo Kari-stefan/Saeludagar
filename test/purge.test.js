@@ -41,7 +41,7 @@ after(() => site.close());
 beforeEach(async () => {
   const { db } = site;
   db.exec(`DELETE FROM registrations; DELETE FROM event_coteachers; DELETE FROM events; DELETE FROM audit_log;
-    DELETE FROM email_outbox; DELETE FROM users WHERE role = 'student'`);
+    DELETE FROM users WHERE role = 'student'`);
   for (const [key, name] of [['jona', 'Jóna Nemandi'], ['sara', 'Sara Nemandi'], ['runar', 'Rúnar Nemandastjóri']]) {
     people[key] = await site.addUser({ role: 'student', name, email: `${key}@example.is` });
   }
@@ -66,9 +66,6 @@ beforeEach(async () => {
     VALUES (?, ?, ?, 1, 'ENSK2LS05', ?)`).run(events.published, people.jona.id, toIso(), toIso());
   db.prepare('INSERT INTO registrations (event_id, student_id, created_at) VALUES (?, ?, ?)').run(events.draft, people.sara.id, toIso());
   audit(db, 'signup.create', people.jona.id, events.published, people.jona.id);
-  const queue = db.prepare("INSERT INTO email_outbox (kind, user_id, created_at) VALUES (?, ?, ?)");
-  queue.run('student_code', people.jona.id, toIso());
-  queue.run('teacher_message', people.teacher.id, toIso());
 });
 
 const count = (table, where = '1 = 1') => site.db.prepare(`SELECT COUNT(*) FROM ${table} WHERE ${where}`).pluck().get();
@@ -88,11 +85,9 @@ describe('the purge service (BR-55, BR-56)', () => {
     assert.equal(count('student_courses'), 0);
     assert.equal(count('registrations'), 0);
     assert.equal(count('audit_log'), 0);
-    assert.equal(count('email_outbox', "kind = 'student_code'"), 0);
     assert.equal(studentSessions(), 0);
-    // Kept: teachers, a teacher's email, the events with brautir and images, the days.
+    // Kept: teachers, the events with brautir and images, the days.
     assert.equal(count('users', "role = 'teacher'"), 4);
-    assert.equal(count('email_outbox', "kind = 'teacher_message'"), 1);
     assert.equal(count('events'), 3);
     assert.equal(count('event_brautir'), 1);
     assert.equal(count('event_images'), 1);
@@ -330,7 +325,8 @@ describe('the purge page (§6, BR-55)', () => {
     assert.match(res.html, /<h1>Hreinsun gagna<\/h1>/);
     assert.match(res.html, /Nemendum, áfangalistum þeirra og innskráningarkóðum/);
     assert.match(res.html, /Aðgerðaskránni/);
-    assert.match(res.html, /<li>Skilaboðum sem send hafa verið þátttakendum viðburða og birtast undir „Tilkynningar“<\/li>/, 'BR-73');
+    assert.match(res.html, /<li>Skilaboðum sem birt hafa verið þátttakendum viðburða undir „Tilkynningar“<\/li>/, 'BR-73');
+    assert.doesNotMatch(res.html, /Tölvupóst/, 'BR-74: no emails waiting to be deleted');
     assert.match(res.html, /Allir viðburðir verða að drögum/);
     assert.match(res.html, /<a href="\/admin\/export">/);
     assert.match(res.html, /<div class="alert">\s*<p>Frestur til að velja áfanga hefur ekki verið settur/);

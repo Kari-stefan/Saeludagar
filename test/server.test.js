@@ -8,10 +8,7 @@ import path from 'node:path';
 import { loadConfig, ROOT_DIR } from '../src/config.js';
 import { openDatabase } from '../src/db/index.js';
 import { migrate } from '../src/db/migrate.js';
-import { verifyCode } from '../src/services/codes.js';
-import { kennitalaCrypto } from '../src/services/crypto.js';
-import { queueEmail } from '../src/services/email.js';
-import { insertUser, randomKey } from './helpers.js';
+import { randomKey } from './helpers.js';
 
 // Starts src/server.js the way `npm start` does, without reading any .env file.
 function startServer(env) {
@@ -112,12 +109,6 @@ describe('starting the server (src/server.js)', () => {
     }
   });
 
-  test('refuses to start with SMTP_HOST but no MAIL_FROM', async () => {
-    const { code, output } = await runServer({ ...base(), SMTP_HOST: 'smtp.example.is', MAIL_FROM: '' });
-    assert.equal(code, 1);
-    assert.match(output, /MAIL_FROM is not set\. Set it to the school's noreply address/);
-  });
-
   test('§10: HOST defaults to 127.0.0.1 in production, to no address in development, and HOST overrides both', () => {
     assert.equal(loadConfig({ NODE_ENV: 'production' }).host, '127.0.0.1');
     assert.equal(loadConfig({ NODE_ENV: 'development' }).host, undefined);
@@ -130,7 +121,7 @@ describe('starting the server (src/server.js)', () => {
   test('§10: a production start listens on 127.0.0.1 only', async () => {
     // A production start needs the two contact addresses (BR-58).
     const server = startServer({
-      ...base(), NODE_ENV: 'production', BASE_URL: 'https://saeludagar.example.is', SMTP_HOST: '',
+      ...base(), NODE_ENV: 'production', BASE_URL: 'https://saeludagar.example.is',
       CONTACT_EMAIL: 'sambandi@example.is', PRIVACY_EMAIL: 'personuvernd@example.is',
     });
     try {
@@ -155,31 +146,16 @@ describe('starting the server (src/server.js)', () => {
     }
   });
 
-  test('§8: starts the outbox worker, which prints code emails to the console in development', async () => {
-    const db = openDatabase(migratedDb);
+  test('BR-74: starts with no mail settings, ignores old ones, and stops cleanly on SIGTERM', async () => {
+    // A .env from before M12 may still hold the mail settings; they mean nothing now.
+    const server = startServer({ ...base(), NODE_ENV: 'development', SMTP_HOST: 'smtp.example.is', MAIL_FROM: '' });
     try {
-      const kt = kennitalaCrypto({ kennitalaEncKey: keys.KENNITALA_ENC_KEY, kennitalaHmacKey: keys.KENNITALA_HMAC_KEY });
-      const teacher = await insertUser(db, kt, { kennitala: '0000000001', name: 'Kári Kennari', email: 'kari@example.is', code: null });
-      queueEmail(db, { kind: 'teacher_code', userId: teacher.id });
-
-      const server = startServer({ ...base(), NODE_ENV: 'development', SMTP_HOST: '' });
-      const queued = db.prepare('SELECT COUNT(*) FROM email_outbox').pluck();
-      try {
-        await waitFor(() => queued.get() === 0 && /--- End of email ---/.test(server.output()));
-      } finally {
-        server.child.kill();
-        await server.exited;
-      }
-
-      const output = server.output();
-      assert.match(output, /is running at/);
-      assert.match(output, /--- Email \(not sent, because SMTP_HOST is empty\) ---\r?\nTo: Kári Kennari <kari@example\.is>\r?\nSubject: Kóði fyrir Sæludagavefinn \/ Your code for the Sæludagar website/);
-      const code = /^ {4}(\d{6})\r?$/m.exec(output)[1];
-      const hash = db.prepare('SELECT code_hash FROM users WHERE id = ?').pluck().get(teacher.id);
-      assert.equal(await verifyCode(code, hash), true, 'the printed code is the one stored');
-      db.exec('DELETE FROM users');
+      await waitFor(() => /is running at/.test(server.output()) || server.child.exitCode !== null);
+      assert.match(server.output(), /is running at/);
     } finally {
-      db.close();
+      server.child.kill('SIGTERM');
     }
+    assert.equal(await server.exited, 0);
+    assert.doesNotMatch(server.output(), /MAIL_FROM|SMTP|Email|outbox/i);
   });
 });

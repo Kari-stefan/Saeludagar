@@ -1,6 +1,7 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import { createApp } from '../src/app.js';
 import {
   MAX_POINTS_PER_COURSE, MAX_SIGNUPS_PER_DAY, MAX_SIGNUPS_PER_STUDENT, POINTS_PER_ATTENDANCE,
@@ -42,7 +43,6 @@ describe('app shell', () => {
       ['guest', '/info', 'Upplýsingar'],
       ['guest', `/events/${eventId}`, 'Prófunarviðburður'],
       ['guest', '/login', 'Innskráning'],
-      ['guest', '/login/new-code', 'Fá nýjan kóða'],
       ['teacher', '/teacher/events/new', 'Nýr viðburður'],
       ['teacher', `/teacher/events/${eventId}/edit`, 'Breyta viðburði'],
       ['teacher', `/teacher/events/${eventId}/preview`, 'Prófunarviðburður'],
@@ -50,11 +50,10 @@ describe('app shell', () => {
       // These three are headed by the event's title; the page's name is in <title>.
       ['teacher', `/teacher/events/${eventId}/attendance`, 'Prófunarviðburður', 'Mæting'],
       ['teacher', `/teacher/events/${eventId}/print`, 'Prófunarviðburður', 'Þátttakendalisti'],
-      ['teacher', `/teacher/events/${eventId}/message`, 'Prófunarviðburður', 'Senda póst á þátttakendur'],
+      ['teacher', `/teacher/events/${eventId}/message`, 'Prófunarviðburður', 'Ný tilkynning'],
       ['admin', '/admin', 'Stjórnendasvæði'],
       ['admin', '/admin/settings', 'Dagsetningar og frestir'],
       ['admin', '/admin/import', 'Innflutningur nemenda'],
-      ['admin', '/admin/codes', 'Senda kóða'],
       ['admin', '/admin/teachers', 'Viðburðastjórar'],
       ['admin', '/admin/events', 'Allir viðburðir'],
       ['admin', '/admin/export', 'Útflutningur fyrir skrifstofu'],
@@ -181,34 +180,62 @@ describe('database (§7)', () => {
 
   test('migrate creates every table and index and sets the schema version', () => {
     assert.equal(db.pragma('user_version', { simple: true }), SCHEMA_VERSION);
-    assert.equal(SCHEMA_VERSION, 5);
+    assert.equal(SCHEMA_VERSION, 6);
     const names = (type) => db.prepare("SELECT name FROM sqlite_master WHERE type = ? AND name NOT LIKE 'sqlite_%'")
       .pluck().all(type).sort();
     assert.deepEqual(names('table'), [
-      'audit_log', 'email_outbox', 'event_brautir', 'event_coteachers', 'event_images', 'event_messages', 'events', 'registrations',
+      'audit_log', 'event_brautir', 'event_coteachers', 'event_images', 'event_messages', 'events', 'registrations',
       'saeludagar_days', 'sessions', 'settings', 'student_courses', 'users',
     ]);
     assert.deepEqual(names('index'), [
-      'audit_at', 'email_outbox_due', 'event_images_event', 'event_messages_event', 'events_status_date', 'registrations_one_event_per_course',
+      'audit_at', 'event_images_event', 'event_messages_event', 'events_status_date', 'registrations_one_event_per_course',
       'registrations_student', 'sessions_expires', 'sessions_user', 'users_event_manager_active', 'users_role_active',
     ]);
   });
+
+  // The email outbox as versions 1 to 5 had it (version 4 added 'signup_added'). Version 6 dropped
+  // it (BR-74), so schema.sql no longer has it and this copy stands in for it.
+  const OLD_OUTBOX = `
+CREATE TABLE email_outbox (
+  id           INTEGER PRIMARY KEY,
+  kind         TEXT    NOT NULL CHECK (kind IN
+                 ('student_code','new_code','teacher_code','teacher_message','event_changed','event_deleted','signup_added')),
+  priority     INTEGER NOT NULL DEFAULT 0,
+  user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  payload      TEXT,
+  created_at   TEXT    NOT NULL,
+  attempts     INTEGER NOT NULL DEFAULT 0,
+  last_error   TEXT,
+  next_try_at  TEXT
+);
+CREATE INDEX email_outbox_due ON email_outbox(priority, next_try_at);
+`;
 
   // The tables as an older version had them, made from today's schema.sql by undoing what the
   // later versions changed. Returns a database at that version, without any rows.
   function databaseAt(version) {
     let sql = fs.readFileSync(new URL('../src/db/schema.sql', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    // Version 6 dropped the email outbox and users.code_requested_at.
+    if (version < 6) {
+      const withRequested = sql.replace(/^ {2}code_hash .*\n/m, (line) => `${line}  code_requested_at  TEXT,\n`);
+      assert.ok(withRequested !== sql && !sql.includes('email_outbox'), 'schema.sql still has what version 6 changed');
+      sql = withRequested + OLD_OUTBOX;
+    }
     // Version 5 added the short descriptions and the event_messages table, and dropped braut_restricted.
-    const withoutMessages = sql.replace(/-- Every message sent[\s\S]*?CREATE INDEX event_messages_event[^\n]*\n/, '');
-    const withoutShort = withoutMessages.split('\n').filter((line) => !line.includes('short_description_')).join('\n');
-    const withFlag = withoutShort.replace('  capacity          INTEGER NOT NULL',
-      '  braut_restricted  INTEGER NOT NULL DEFAULT 0 CHECK (braut_restricted IN (0,1)),\n  capacity          INTEGER NOT NULL');
-    assert.ok(withoutMessages !== sql && withoutShort !== withoutMessages && withFlag !== withoutShort, 'schema.sql still has what version 5 changed');
-    sql = withFlag;
+    if (version < 5) {
+      const withoutMessages = sql.replace(/-- Every message posted[\s\S]*?CREATE INDEX event_messages_event[^\n]*\n/, '');
+      const withoutShort = withoutMessages.split('\n').filter((line) => !line.includes('short_description_')).join('\n');
+      const withFlag = withoutShort.replace('  capacity          INTEGER NOT NULL',
+        '  braut_restricted  INTEGER NOT NULL DEFAULT 0 CHECK (braut_restricted IN (0,1)),\n  capacity          INTEGER NOT NULL');
+      assert.ok(withoutMessages !== sql && withoutShort !== withoutMessages && withFlag !== withoutShort, 'schema.sql still has what version 5 changed');
+      sql = withFlag;
+    }
     // Version 4 added the signup_added email kind.
-    const withoutSignupAdded = sql.replace(",'signup_added'", '');
-    assert.ok(withoutSignupAdded !== sql, 'schema.sql still has what version 4 changed');
-    sql = withoutSignupAdded;
+    if (version < 4) {
+      const withoutSignupAdded = sql.replace(",'signup_added'", '');
+      assert.ok(withoutSignupAdded !== sql, 'the outbox still has what version 4 changed');
+      sql = withoutSignupAdded;
+    }
     // Version 3 moved each event's one image from events.image_file to the event_images table.
     if (version < 3) {
       const withoutImages = sql.replace(/-- Up to 5 images[\s\S]*?CREATE INDEX event_images_event[^\n]*\n/, '');
@@ -281,35 +308,28 @@ describe('database (§7)', () => {
     }
   });
 
-  test('BR-37, BR-53: migrate upgrades a version 3 database: the outbox keeps every row, with its kind\'s new priority, and accepts the signup_added kind', () => {
+  // The users' rows without the column that version 6 dropped (BR-74).
+  const withoutRequested = (rows) => rows.map(({ code_requested_at: _dropped, ...row }) => row);
+
+  test('BR-74: migrate upgrades a version 3 database: every user is kept, and the outbox goes with the emails in it', () => {
     const old = databaseAt(3);
     try {
-      const user = old.db.prepare(`INSERT INTO users (role, is_event_manager, kennitala_hmac, kennitala_enc, name, email, created_at, updated_at)
-        VALUES ('student', 0, 'nemandi', 'x', 'Nemandi', 'profun@example.is', 'nu', 'nu')`).run().lastInsertRowid;
+      const user = old.db.prepare(`INSERT INTO users (role, is_event_manager, kennitala_hmac, kennitala_enc, name, email, code_hash,
+        code_requested_at, created_at, updated_at)
+        VALUES ('student', 0, 'nemandi', 'x', 'Nemandi', 'profun@example.is', 'scrypt$a$b', '2027-03-01T09:00:00Z', 'nu', 'nu')`).run().lastInsertRowid;
       const queue = old.db.prepare(`INSERT INTO email_outbox (kind, priority, user_id, payload, created_at, attempts, last_error, next_try_at)
         VALUES (?, ?, ?, ?, '2027-03-01T10:00:00Z', ?, ?, ?)`);
       assert.throws(() => queue.run('signup_added', 1, user, null, 0, null, '2027-03-01T10:00:00Z'), /CHECK/, 'version 3 has no signup_added');
       queue.run('student_code', 1, user, null, 0, null, '2027-03-01T10:00:00Z');
       queue.run('event_changed', 0, user, '{"event":{"id":7}}', 3, 'connection refused', '2027-03-01T10:08:00Z');
       queue.run('teacher_message', 0, user, '{"subject":"Halló"}', 6, 'gave up', null);
-      queue.run('new_code', 0, user, null, 0, null, '2027-03-01T10:01:00Z');
-      queue.run('teacher_code', 0, user, null, 1, 'timeout', '2027-03-01T10:02:00Z');
-      const rows = () => old.db.prepare('SELECT * FROM email_outbox ORDER BY id').all();
-      const before = rows();
-      assert.equal(before.length, 5);
-      assert.deepEqual(before.map((row) => row.priority), [1, 0, 0, 0, 0], 'the priorities before M9');
+      const usersBefore = old.db.prepare('SELECT * FROM users ORDER BY id').all();
 
       assert.equal(migrate(old.db), SCHEMA_VERSION);
       assert.equal(old.db.pragma('user_version', { simple: true }), SCHEMA_VERSION);
-      // BR-53: each waiting email gets its kind's new priority, so mail queued before the upgrade
-      // does not go ahead of new login codes; every other column is kept as it was.
-      const priorities = [2, 1, 1, 0, 0]; // student_code, event_changed, teacher_message, new_code, teacher_code
-      assert.deepEqual(rows(), before.map((row, n) => ({ ...row, priority: priorities[n] })));
-      queue.run('signup_added', 1, user, '{"event":{"id":7}}', 0, null, '2027-03-01T11:00:00Z');
-      assert.throws(() => queue.run('unknown_kind', 1, user, null, 0, null, '2027-03-01T11:00:00Z'), /CHECK/);
+      assert.deepEqual(old.db.prepare('SELECT * FROM users ORDER BY id').all(), withoutRequested(usersBefore), 'the user and its code are kept');
+      assert.equal(old.db.prepare("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'email_outbox%'").pluck().get(), 0, 'no outbox and no index');
       assert.deepEqual(shape(old.db), shape(db), 'the same tables, columns and indexes as a new database');
-      const outboxSql = (database) => database.prepare("SELECT sql FROM sqlite_master WHERE name = 'email_outbox'").pluck().get();
-      assert.match(outboxSql(old.db), /'signup_added'/);
       assert.equal(migrate(old.db), SCHEMA_VERSION, 'running it again changes nothing');
     } finally {
       old.remove();
@@ -339,7 +359,10 @@ describe('database (§7)', () => {
 
       assert.equal(migrate(old.db), SCHEMA_VERSION);
       assert.equal(old.db.pragma('user_version', { simple: true }), SCHEMA_VERSION);
-      for (const table of tables) assert.deepEqual(rows(table), before[table], `${table} keeps every row`);
+      for (const table of tables) {
+        const kept = table === 'users' ? withoutRequested(before[table]) : before[table];
+        assert.deepEqual(rows(table), kept, `${table} keeps every row`);
+      }
       // BR-24: the flag is gone; the brautir alone say who an event is for.
       const columns = old.db.prepare("SELECT name FROM pragma_table_info('events')").pluck().all();
       assert.ok(!columns.includes('braut_restricted'), 'braut_restricted is dropped');
@@ -356,6 +379,50 @@ describe('database (§7)', () => {
       assert.deepEqual(shape(old.db), shape(db), 'the same tables, columns and indexes as a new database');
       assert.equal(migrate(old.db), SCHEMA_VERSION, 'running it again changes nothing');
       assert.equal(old.db.prepare('SELECT COUNT(*) FROM event_messages').pluck().get(), 1);
+    } finally {
+      old.remove();
+    }
+  });
+
+  test('BR-74, M12: migrate upgrades a version 5 database to 6: every row is kept, and email_outbox and users.code_requested_at are gone', () => {
+    const old = databaseAt(5);
+    try {
+      const add = old.db.prepare(`INSERT INTO users (role, is_admin, is_event_manager, kennitala_hmac, kennitala_enc, name, email, braut,
+        code_hash, code_requested_at, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 'x', ?, 'profun@example.is', ?, ?, ?, 'nu', 'nu')`);
+      const teacher = add.run('teacher', 1, 1, 'kennari', 'Kennari', null, 'scrypt$a$b', null).lastInsertRowid;
+      const student = add.run('student', 0, 0, 'nemandi', 'Nemandi', 'Félagsfræðibraut', 'scrypt$c$d', '2027-03-01T09:00:00Z').lastInsertRowid;
+      add.run('student', 0, 0, 'nykominn', 'Án kóða', 'Listabraut', null, null);
+      old.db.prepare("UPDATE settings SET signup_opens_at = '2027-02-01T00:00:00Z', choice_deadline_at = '2027-03-20T00:00:00Z'").run();
+      old.db.prepare("INSERT INTO saeludagar_days (day) VALUES ('2027-03-11')").run();
+      old.db.prepare("INSERT INTO student_courses (user_id, course_code) VALUES (?, 'STÆ2A05')").run(student);
+      const event = old.db.prepare(`INSERT INTO events (owner_id, status, title_is, short_description_is, description_is, host, capacity,
+        event_date, start_time, end_time, location, created_at, updated_at)
+        VALUES (?, 'published', 'Viðburður', 'Stutt', 'Lýsing', 'H', 10, '2027-03-11', '10:00', '12:00', 'Stofa', 'nu', 'nu')`).run(teacher).lastInsertRowid;
+      old.db.prepare("INSERT INTO event_brautir (event_id, braut) VALUES (?, 'Félagsfræðibraut')").run(event);
+      old.db.prepare("INSERT INTO event_images (event_id, file, position) VALUES (?, 'a.png', 0)").run(event);
+      old.db.prepare("INSERT INTO registrations (event_id, student_id, created_at, attended, course_code) VALUES (?, ?, 'nu', 1, 'STÆ2A05')").run(event, student);
+      old.db.prepare("INSERT INTO event_messages (event_id, subject, body, sent_at) VALUES (?, 'Efni', 'Texti', '2027-03-01T10:00:00Z')").run(event);
+      old.db.prepare("INSERT INTO audit_log (at, actor_id, action, event_id, student_id, details) VALUES ('nu', ?, 'attendance.set', ?, ?, '{}')").run(teacher, event, student);
+      old.db.prepare("INSERT INTO sessions (sid, user_id, sess, expires_at) VALUES ('s1', ?, '{}', 9999999999999)").run(student);
+      old.db.prepare(`INSERT INTO email_outbox (kind, priority, user_id, payload, created_at, next_try_at)
+        VALUES ('signup_added', 1, ?, '{"event":{"id":1}}', 'nu', 'nu')`).run(student);
+      const tables = ['settings', 'saeludagar_days', 'users', 'student_courses', 'events', 'event_brautir', 'event_coteachers',
+        'event_images', 'event_messages', 'registrations', 'sessions', 'audit_log'];
+      const rows = (table) => old.db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all();
+      const before = Object.fromEntries(tables.map((table) => [table, rows(table)]));
+
+      assert.equal(migrate(old.db), SCHEMA_VERSION);
+      assert.equal(old.db.pragma('user_version', { simple: true }), 6);
+      for (const table of tables) {
+        const kept = table === 'users' ? withoutRequested(before[table]) : before[table];
+        assert.deepEqual(rows(table), kept, `${table} keeps every row`);
+      }
+      assert.equal(old.db.prepare("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'email_outbox%'").pluck().get(), 0, 'no outbox and no index');
+      const columns = old.db.prepare("SELECT name FROM pragma_table_info('users')").pluck().all();
+      assert.ok(!columns.includes('code_requested_at'), 'code_requested_at is dropped');
+      assert.deepEqual(shape(old.db), shape(db), 'the same tables, columns and indexes as a new database');
+      assert.equal(migrate(old.db), SCHEMA_VERSION, 'running it again changes nothing');
     } finally {
       old.remove();
     }
@@ -396,4 +463,26 @@ test('BR-47: the constants are 4 points, 4 points per course, 4 sign-ups and 2 s
   assert.equal(MAX_POINTS_PER_COURSE, 4);
   assert.equal(MAX_SIGNUPS_PER_STUDENT, 4);
   assert.equal(MAX_SIGNUPS_PER_DAY, 2);
+});
+
+test('BR-74: the site sends no email: no mail package, no outbox table, no email templates and no mail settings', () => {
+  const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+  const pkg = JSON.parse(read('package.json'));
+  assert.ok(!('nodemailer' in { ...pkg.dependencies, ...pkg.devDependencies }), 'nodemailer is not in package.json');
+  const sources = fs.readdirSync(new URL('../src', import.meta.url), { recursive: true }).filter((file) => file.endsWith('.js'));
+  assert.ok(sources.length > 20);
+  for (const file of sources) {
+    assert.doesNotMatch(read(`src/${file}`), /['"]nodemailer['"]/, file);
+    // Only the migration steps that built the outbox and then dropped it still name it.
+    if (file !== path.join('db', 'migrate.js')) assert.doesNotMatch(read(`src/${file}`), /email_outbox|queueEmail/, file);
+  }
+  assert.equal(fs.existsSync(new URL('../src/views/emails', import.meta.url)), false, 'src/views/emails does not exist');
+  assert.equal(fs.existsSync(new URL('../src/jobs/outbox.js', import.meta.url)), false);
+  assert.doesNotMatch(read('.env.example'), /SMTP|MAIL_FROM|NEW_CODE_LIMIT/);
+  const { db, remove } = tempDatabase();
+  try {
+    assert.equal(db.prepare("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'email_outbox%'").pluck().get(), 0);
+  } finally {
+    remove();
+  }
 });

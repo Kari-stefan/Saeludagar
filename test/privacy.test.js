@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createApp } from '../src/app.js';
-import { codeFrom, startSite, tempDatabase, testConfig } from './helpers.js';
+import { startSite, tempDatabase, testConfig } from './helpers.js';
 
 describe('privacy (BR-57, BR-19)', () => {
   test('BR-57: the only cookie the site sets is the session cookie, and pages load nothing from other sites', async () => {
@@ -15,8 +15,6 @@ describe('privacy (BR-57, BR-19)', () => {
       await visit('/');
       await visit('/info');
       await browser.post('/theme', { theme: 'dark', returnTo: '/' });
-      await visit('/login/new-code');
-      await browser.post('/login/new-code', { kennitala: admin.kennitala });
       await browser.post('/language', { lang: 'en', returnTo: '/' });
       await browser.login(admin.kennitala, admin.code);
       for (const path of ['/teacher', '/admin', '/admin/teachers', '/no-such-page']) await visit(path);
@@ -59,13 +57,17 @@ describe('privacy (BR-57, BR-19)', () => {
       const browser = site.browser();
       await browser.login(admin.kennitala, admin.code);
       await browser.post('/admin/teachers', { action: 'create', name: 'Jón', email: 'jon@example.is', kennitala: '000000-0042' });
-      const [email] = await site.sendEmails();
-      await site.browser().login('000000-0042', codeFrom(email));
+      // A student imported from a CSV file, the way the school adds them (BR-14).
+      const csv = 'kennitala;nafn;netfang;braut;afangi\n000000-0055;Gunna Nemandi;gunna@example.is;Listabraut;STÆR2BH05';
+      const preview = await browser.upload('/admin/import', Buffer.from(csv));
+      const token = /name="token" value="([^"]+)"/.exec(preview.html)[1];
+      assert.equal((await browser.post('/admin/import', { action: 'confirm', token })).status, 303);
+      // Failed logins: a teacher with no code yet, a wrong code, an unknown kennitala.
+      await site.browser().login('000000-0042', '123456');
       await site.browser().login(student.kennitala, '000000');
-      await site.browser().post('/login/new-code', { kennitala: student.kennitala });
-      await site.browser().post('/login/new-code', { kennitala: '0000000077' });
+      await site.browser().login('0000000077', '123456');
 
-      const kennitolur = [admin.kennitala, student.kennitala, '0000000042', '0000000077'];
+      const kennitolur = [admin.kennitala, student.kennitala, '0000000042', '0000000055', '0000000077'];
       const forms = kennitolur.flatMap((k) => [k, `${k.slice(0, 6)}-${k.slice(6)}`]);
       const search = () => {
         const files = [site.dbFile, `${site.dbFile}-wal`, `${site.dbFile}-shm`].filter((file) => fs.existsSync(file));
@@ -80,7 +82,7 @@ describe('privacy (BR-57, BR-19)', () => {
       search(); // and once everything is in the main file
 
       // The values are there, encrypted.
-      assert.equal(site.db.prepare('SELECT COUNT(*) FROM users').pluck().get(), 3);
+      assert.equal(site.db.prepare('SELECT COUNT(*) FROM users').pluck().get(), 4);
       const stored = site.db.prepare('SELECT kennitala_enc FROM users WHERE kennitala_hmac = ?').pluck().get(site.kt.hmac('0000000042'));
       assert.equal(site.kt.decrypt(stored), '0000000042');
     } finally {
@@ -111,8 +113,8 @@ describe('the privacy notice (BR-58)', () => {
         assert.match(is, new RegExp(`<h2>${heading}</h2>`));
       }
       assert.match(is, /Prófunarskóli ber ábyrgð á meðferð persónuupplýsinga/);
-      // BR-73: the messages sent to an event's participants are kept until the data is deleted.
-      assert.match(is, /<h2>Hve lengi eru þær geymdar<\/h2>[\s\S]*?<p>Skilaboð sem þau sem sjá um viðburð senda þátttakendum af vefnum eru geymd og birt þeim sem eru skráðir á viðburðinn, þar til gögnum er eytt\.<\/p>/);
+      // BR-73: the messages posted to an event's participants are kept until the data is deleted.
+      assert.match(is, /<h2>Hve lengi eru þær geymdar<\/h2>[\s\S]*?<p>Skilaboð sem þau sem sjá um viðburð birta þátttakendum á vefnum eru geymd og birt þeim sem eru skráðir á viðburðinn, þar til gögnum er eytt\.<\/p>/);
       assert.deepEqual(mailtos(is).sort(), ['personuvernd@example.is', 'sambandi@example.is']);
       assert.match(is, /<a href="https:\/\/www\.personuvernd\.is">personuvernd\.is<\/a>/);
       assert.doesNotMatch(is, /atburð/i);
@@ -124,8 +126,27 @@ describe('the privacy notice (BR-58)', () => {
         assert.match(en, new RegExp(`<h2>${heading}</h2>`));
       }
       assert.match(en, /Prófunarskóli is responsible for how personal data is handled/);
-      assert.match(en, /<p>Messages that an event&#39;s managers send to its participants from the site are kept, and shown to those signed up for the event, until the data is deleted\.<\/p>/);
+      assert.match(en, /<p>Messages that an event&#39;s managers post to its participants on the site are kept, and shown to those signed up for the event, until the data is deleted\.<\/p>/);
       assert.deepEqual(mailtos(en).sort(), ['personuvernd@example.is', 'sambandi@example.is']);
+    } finally {
+      await site.close();
+    }
+  });
+
+  test('BR-58, BR-74: the notice says how the login code reaches the person, and no longer that the site sends codes or notices', async () => {
+    const site = await startSite();
+    try {
+      const is = (await site.browser().get('/privacy')).html;
+      assert.match(is, /<li>Innskráningarkóðinn þinn, aðeins sem tætigildi sem ekki er hægt að lesa kóðann úr\. Þegar kóðinn er búinn til fær stjórnandi hann í skrá með nafni þínu og netfangi, og skólinn sendir þér hann í tölvupósti úr póstkerfi sínu\. Vefurinn sjálfur sendir engan tölvupóst\.<\/li>/);
+      assert.match(is, /<li>Það sem þarf til innskráningar: fjöldi misheppnaðra tilrauna, tímabundin læsing eftir of margar tilraunir og innskráningarlota þín\.<\/li>/);
+      assert.match(is, /að skólinn geti sent þér innskráningarkóðann þinn,/);
+      assert.doesNotMatch(is, /síðast sendur|tilkynningar um viðburði|Fá nýjan kóða/);
+
+      const en = (await (await english(site)).get('/privacy')).html;
+      assert.match(en, /<li>Your login code, only as a hash that the code cannot be read from\. When the code is made, an administrator gets it in a file with your name and email address, and the school emails it to you from its own mail system\. The site itself sends no email\.<\/li>/);
+      assert.match(en, /<li>What logging in needs: the number of failed attempts, a temporary lock after too many attempts, and your login session\.<\/li>/);
+      assert.match(en, /so that the school can send you your login code,/);
+      assert.doesNotMatch(en, /last sent|notices about events|Get a new code/);
     } finally {
       await site.close();
     }

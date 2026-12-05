@@ -55,9 +55,6 @@
           <form class="table__actions" method="post" action="/admin/teachers">
             <input type="hidden" name="_csrf" value="<%= token %>">
             <input type="hidden" name="id" value="<%= manager.id %>">
-            <% if (teacher && manager.active) { -%>
-            <button type="submit" class="button button--small" name="action" value="new-code"><%= t('admin.teachers.newCode') %><span class="visually-hidden">: <%= manager.name %></span></button>
-            <% } -%>
             <% if (teacher && !self) { -%>
             <% if (manager.active) { -%>
             <button type="submit" class="button button--small button--secondary" name="action" value="deactivate"><%= t('admin.teachers.deactivate') %><span class="visually-hidden">: <%= manager.name %></span></button>

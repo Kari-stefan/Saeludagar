@@ -8,7 +8,6 @@ import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { openDatabase, toIso } from '../src/db/index.js';
 import { migrate } from '../src/db/migrate.js';
-import { createOutboxWorker } from '../src/jobs/outbox.js';
 import { hashCode } from '../src/services/codes.js';
 import { kennitalaCrypto } from '../src/services/crypto.js';
 
@@ -80,8 +79,7 @@ export function insertEvent(db, ownerId, fields = {}) {
   return id;
 }
 
-// A running site on a random port with a temporary database. Emails go to `sent` when the
-// test runs the outbox worker with sendEmails().
+// A running site on a random port with a temporary database.
 export async function startSite(env = {}) {
   const database = tempDatabase();
   // Event images go to the temporary folder too, never to the repository's uploads/.
@@ -92,8 +90,6 @@ export async function startSite(env = {}) {
   });
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const kt = kennitalaCrypto(config);
-  const sent = [];
-  const outbox = createOutboxWorker({ db: database.db, config, mailer: { async send(message) { sent.push(message); } } });
   let lastFake = 0;
 
   return {
@@ -107,23 +103,11 @@ export async function startSite(env = {}) {
       lastFake += 1;
       return insertUser(database.db, kt, { kennitala: String(lastFake).padStart(10, '0'), ...fields });
     },
-    // Runs the outbox worker once and returns the emails it sent.
-    async sendEmails() {
-      await outbox.runOnce();
-      return sent.splice(0);
-    },
     async close() {
       await new Promise((resolve) => server.close(resolve));
       database.remove();
     },
   };
-}
-
-// The 6-digit code on its own line in a code email.
-export function codeFrom(email) {
-  const match = /^ {4}(\d{6})$/m.exec(email.text);
-  assert.ok(match, 'no code in the email');
-  return match[1];
 }
 
 // A browser with a cookie jar. post() sends the CSRF token from a page in the same session,

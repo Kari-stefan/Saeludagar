@@ -308,7 +308,8 @@ describe('the front page and the new pages (BR-62 to BR-64, §6)', () => {
   test('§6: Upplýsingar shows the seven questions and answers of the brief word for word, closed at first', async () => {
     const html = (await as.guest.get('/info')).html;
     const expected = [
-      ['Hvernig skrái ég mig inn á vefinn?', 'Þú færð 6 stafa innskráningarkóða í tölvupóstinn þinn. Til að skrá þig inn notarðu kennitöluna þína og kóðann. Ef þú týnir kóðanum eða hann rennur út geturðu óskað eftir nýjum kóða á innskráningarsíðunni.'],
+      // Changed on 4 December 2026 (BR-75): the school emails the code; "Fá nýjan kóða" is gone.
+      ['Hvernig skrái ég mig inn á vefinn?', 'Skólinn sendir þér 6 stafa innskráningarkóða á skólanetfangið þitt. Til að skrá þig inn notarðu kennitöluna þína og kóðann. Ef þú finnur ekki kóðann skaltu hafa samband við skólann; netfangið er neðst á síðunni.'],
       ['Hvernig skrái ég mig á viðburði?', 'Á meðan skráning er opin geturðu skráð þig á allt að 4 viðburði. Þú getur þó aðeins skráð þig á 2 viðburði sama dag. Skráningar mega ekki skarast í tíma og sumir viðburðir eru eingöngu í boði fyrir nemendur á ákveðnum brautum.'],
       ['Get ég afskráð mig af viðburði?', 'Já, þú getur afskráð þig af viðburði á meðan skráning er opin. Þegar þú afskráir þig losnar plássið strax og öðrum nemendum gefst kostur á að skrá sig.'],
       ['Hvernig er mæting skráð?', 'Þegar þú mætir á viðburð skráir viðburðastjóri mætinguna þína. Eftir að mæting hefur verið skráð geturðu farið á síðuna „Fjarvistastig“ og valið þann áfanga sem þú vilt nýta mætinguna fyrir.'],
@@ -348,15 +349,16 @@ describe('the front page and the new pages (BR-62 to BR-64, §6)', () => {
     assert.doesNotMatch(en, /Skoða viðburði|Spurningar/);
   });
 
-  test('§6: the login pages have a back link, and the browser checks the format before sending', async () => {
+  test('§6: the login page has a back link, and the browser checks the format before sending', async () => {
     const login = (await as.guest.get('/login')).html;
     assert.match(login, /<a class="back-link" href="\/">[\s\S]*Til baka á heimasíðu<\/a>/);
     assert.match(login, /<div class="auth__box">/);
     assert.match(login, /name="kennitala"[^>]* required pattern="\\s\*\\d\{6\}-\?\\d\{4\}\\s\*"/);
     assert.match(login, /name="code"[^>]* required pattern="\\s\*\\d\{6\}\\s\*"/);
     assert.doesNotMatch(login, /Nýskrá/, 'no self-registration (DES decision)');
-    const newCode = (await as.guest.get('/login/new-code')).html;
-    assert.match(newCode, /<a class="back-link" href="\/login">[\s\S]*Aftur í innskráningu<\/a>/);
+    // BR-08 (removed), BR-75: no "Fá nýjan kóða" link; a short text says where the code comes from.
+    assert.doesNotMatch(login, /new-code|Fá nýjan kóða/);
+    assert.match(login, /<p class="auth__note">Skólinn sendi kóðann á skólanetfangið þitt\. Ef þú finnur hann ekki skaltu hafa samband við skólann; netfangið er neðst á síðunni\.<\/p>/);
     // The page's pattern accepts exactly what the server accepts (a browser anchors it as ^(?:…)$).
     const pattern = new RegExp(`^(?:${/name="kennitala"[^>]* pattern="([^"]+)"/.exec(login)[1]})$`, 'v');
     for (const kennitala of ['0000000101', '000000-0101', ' 0000000101 ', '00000-00101', '000000--0101', '00000001', 'abcdefghij']) {

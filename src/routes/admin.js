@@ -5,7 +5,6 @@ import { verifyCsrf } from '../middleware/csrf.js';
 import { setFlash } from '../middleware/flash.js';
 import { validateTeacher } from '../services/accounts.js';
 import { auditEntries, auditEvents } from '../services/audit.js';
-import { outboxStatus } from '../services/email.js';
 import { allEvents, searchTerm } from '../services/events.js';
 import { exportCsv, exportFileName, exportRows, exportSummary } from '../services/export.js';
 import {
@@ -31,11 +30,11 @@ function readUpload(req, res, next) {
 }
 
 // Mounted at /admin.
-export function adminRouter({ config, db, kt, accounts }) {
+export function adminRouter({ db, kt, accounts }) {
   const router = express.Router();
   router.use(requireAdmin);
 
-  router.get('/', (req, res) => res.render('admin/home', { outbox: outboxStatus(db) }));
+  router.get('/', (req, res) => res.render('admin/home'));
 
   // BR-54: Sæludagar days, the sign-up window and the course-choice deadline.
   const renderSettings = (res, status = 200, form = {}) => {
@@ -109,16 +108,6 @@ export function adminRouter({ config, db, kt, accounts }) {
     res.redirect(303, '/admin/import');
   });
 
-  // BR-07: send codes to all active students.
-  router.get('/codes', (req, res) => res.render('admin/codes', {
-    status: accounts.studentCodeStatus(), maxPerMinute: config.smtp.maxPerMinute,
-  }));
-
-  router.post('/codes', (req, res) => {
-    setFlash(req, 'success', 'admin.codes.started', { count: accounts.sendStudentCodes() });
-    res.redirect(303, '/admin/codes');
-  });
-
   // BR-10 to BR-12: teacher accounts.
   const renderTeachers = (res, status = 200, form = {}) =>
     res.status(status).render('admin/teachers', {
@@ -143,12 +132,11 @@ export function adminRouter({ config, db, kt, accounts }) {
       if (Object.keys(errors).length > 0) {
         return renderTeachers(res, 400, { values: { name: values.name, email: values.email }, errors });
       }
-      setFlash(req, 'success', 'admin.teachers.created', { name: values.name, email: values.email });
+      setFlash(req, 'success', 'admin.teachers.created', { name: values.name });
       return res.redirect(303, '/admin/teachers');
     }
 
     const actions = {
-      'new-code': (id) => accounts.sendTeacherCode(id),
       deactivate: (id) => accounts.setTeacherActive(req.user.id, id, false),
       activate: (id) => accounts.setTeacherActive(req.user.id, id, true),
       'grant-admin': (id) => accounts.setTeacherAdmin(req.user.id, id, true),
@@ -157,7 +145,6 @@ export function adminRouter({ config, db, kt, accounts }) {
       'revoke-event-manager': (id) => accounts.revokeEventManager(req.user.id, id),
     };
     const done = {
-      'new-code': 'admin.teachers.codeQueued',
       deactivate: 'admin.teachers.deactivated',
       activate: 'admin.teachers.activated',
       'grant-admin': 'admin.teachers.adminGranted',
@@ -171,13 +158,13 @@ export function adminRouter({ config, db, kt, accounts }) {
     if (!result) return next(httpError(404));
 
     const person = result.teacher ?? result.manager;
-    const { name, email } = person;
+    const { name } = person;
     // BR-11, BR-67: an account that still owns events is told how many, and how to move them (BR-72).
     const owned = result.owned ?? result.ownership?.owned ?? 0;
     const keeps = { deactivate: 'admin.teachers.deactivatedKeepsEvents', 'revoke-event-manager': 'admin.teachers.revokeKeepsEvents' };
     if (result.error) setFlash(req, 'error', result.error);
     else if (owned > 0 && Object.hasOwn(keeps, action)) setFlash(req, 'success', keeps[action], { name, count: owned });
-    else setFlash(req, 'success', done[action], { name, email });
+    else setFlash(req, 'success', done[action], { name });
     res.redirect(303, '/admin/teachers');
   });
 

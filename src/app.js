@@ -30,7 +30,7 @@ export function createApp({ config, db, sessionStore = new SqliteSessionStore(db
     throw new Error('CONTACT_EMAIL and PRIVACY_EMAIL must be set to the school\'s addresses in production (see docs/run.md, "Environment variables").');
   }
   const kt = kennitalaCrypto(config);
-  const accounts = createAccounts({ db, kt, newCodeLimit: config.newCodeLimit });
+  const accounts = createAccounts({ db, kt });
 
   const app = express();
   app.set('views', path.join(ROOT_DIR, 'src', 'views'));
@@ -93,7 +93,7 @@ export function createApp({ config, db, sessionStore = new SqliteSessionStore(db
   app.use(authRouter({ accounts }));
   app.use(studentRouter({ db }));
   app.use('/teacher', teacherRouter({ config, db }));
-  app.use('/admin', adminRouter({ config, db, kt, accounts }));
+  app.use('/admin', adminRouter({ db, kt, accounts }));
 
   app.use(notFound);
   app.use(errorHandler);

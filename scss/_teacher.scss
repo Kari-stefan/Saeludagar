@@ -193,13 +193,7 @@
   font-weight: 600;
 }
 
-// BR-50: the message page. Who gets it first, then the notes, then the form.
-.message-panel__recipients {
-  margin-top: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-
+// BR-50: the message page. The note first, then the form.
 .message-panel__notes {
   margin-bottom: var(--space-4);
   padding: var(--space-2) var(--space-3);

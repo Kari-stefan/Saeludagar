@@ -63,7 +63,6 @@ describe('npm run create-admin (BR-13)', () => {
       assert.equal(user.kennitala_hmac, kt.hmac('0000000001'));
       assert.equal(kt.decrypt(user.kennitala_enc), '0000000001');
       assert.equal(await verifyCode(loginCode, user.code_hash), true);
-      assert.equal(db.prepare('SELECT COUNT(*) FROM email_outbox').pluck().get(), 0, 'nothing is emailed');
 
       // The new admin logs in on the site with that code.
       const config = testConfig({ KENNITALA_ENC_KEY: env.KENNITALA_ENC_KEY, KENNITALA_HMAC_KEY: env.KENNITALA_HMAC_KEY });
