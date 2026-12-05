@@ -208,7 +208,7 @@ Who can open which page:
 | Office export | http://localhost:3000/admin/export | Admins |
 | Audit log | http://localhost:3000/admin/audit | Admins |
 | Student import | http://localhost:3000/admin/import | Admins |
-| Send codes | http://localhost:3000/admin/codes | Admins |
+| Login codes (Innskráningarkóðar) | http://localhost:3000/admin/codes | Admins |
 | Purge the student data | http://localhost:3000/admin/purge | Admins |
 
 If you aren't logged in, these pages send you to the login page; if you are logged in without the right role, you get "Aðgangur ekki leyfður" (access denied). The full list of pages is in section 6 of [AGENT_START.md](AGENT_START.md).
