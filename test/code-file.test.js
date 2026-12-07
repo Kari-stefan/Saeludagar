@@ -652,3 +652,80 @@ describe('"Ógilda kóða" (BR-76)', () => {
     assert.equal(codeHash(without.id), null);
   });
 });
+
+describe('the audit log (BR-56)', () => {
+  const entries = () => site.db.prepare('SELECT actor_id, action, event_id, student_id, details FROM audit_log ORDER BY id').all();
+  beforeEach(() => site.db.prepare('DELETE FROM audit_log').run());
+
+  test('BR-56: making a file writes one code-file.make entry with the scope and the number of codes, by the admin, for nobody and no event', async () => {
+    await addUser({ name: 'Sigga Nemandi', email: 'sigga@example.is' });
+    await addUser({ role: 'teacher', name: 'Tumi Kennari', email: 'tumi@example.is' });
+    await make(as.admin, 'without-code');
+    const first = await fileRows(as.admin);
+    assert.equal(first.length, 2);
+    assert.deepEqual(entries().map((e) => ({ ...e, details: JSON.parse(e.details) })), [
+      { actor_id: people.admin.id, action: 'code-file.make', event_id: null, student_id: null, details: { scope: 'without-code', count: 2 } },
+    ]);
+
+    site.db.prepare('DELETE FROM audit_log').run();
+    const res = await make(as.admin2, 'all-students', { confirm: '1' });
+    assert.equal(res.status, 303);
+    const second = await fileRows(as.admin2);
+    assert.deepEqual(entries().map((e) => ({ ...e, details: JSON.parse(e.details) })), [
+      { actor_id: people.admin2.id, action: 'code-file.make', event_id: null, student_id: null, details: { scope: 'all-students', count: second.length } },
+    ]);
+    // Put the kept student's code back for the other tests.
+    site.db.prepare('UPDATE users SET code_hash = ? WHERE id = ?').run(await hashCode(people.student.code), people.student.id);
+  });
+
+  test('BR-56: the entry holds no code and no email address', async () => {
+    await addUser({ name: 'Sigga Nemandi', email: 'sigga@example.is' });
+    await addUser({ name: 'Gunnar Nemandi', email: 'gunnar@example.is' });
+    await make(as.admin, 'without-code');
+    const rows = await fileRows(as.admin);
+    assert.equal(rows.length, 2);
+    const stored = JSON.stringify(site.db.prepare('SELECT * FROM audit_log').all());
+    for (const row of rows) {
+      assert.ok(!stored.includes(row.code), 'no code in the log');
+      assert.ok(!stored.includes(row.email), 'no email address in the log');
+      assert.ok(!stored.includes(row.name), 'no name in the log');
+    }
+  });
+
+  test('BR-56: nothing is written when no file is made: nobody in scope, busy, or no confirmation', async () => {
+    // Nobody is without a code: the four accounts have one.
+    assert.equal((await make(as.admin, 'without-code')).status, 303);
+    assert.equal(entries().length, 0, 'empty scope');
+
+    for (let i = 0; i < 6; i += 1) await addUser({ name: `Fjöldi ${i}` });
+    const { browser } = await freshAdmin();
+    const [first, second] = await Promise.all([make(as.admin, 'without-code'), make(browser, 'without-code')]);
+    assert.deepEqual([first.status, second.status].sort(), [303, 303]);
+    assert.equal(entries().length, 1, 'only the file that was made is logged, not the busy one');
+
+    site.db.prepare('DELETE FROM audit_log').run();
+    assert.equal((await make(as.admin, 'all-students')).status, 400);
+    assert.equal(entries().length, 0, 'no confirmation');
+    site.db.prepare('UPDATE users SET code_hash = ? WHERE id = ?').run(await hashCode(people.student.code), people.student.id);
+  });
+
+  test('BR-56: invalidating a code writes one code.invalidate entry for the account, for a student and for a teacher', async () => {
+    const student = await addUser({ name: 'Rósa Nemandi', code: '234567' });
+    const teacher = await addUser({ role: 'teacher', name: 'Þór Kennari', code: '345678' });
+    for (const user of [student, teacher]) {
+      await as.admin.post('/admin/codes', { action: 'invalidate', id: String(user.id) });
+    }
+    assert.deepEqual(entries(), [
+      { actor_id: people.admin.id, action: 'code.invalidate', event_id: null, student_id: student.id, details: '{}' },
+      { actor_id: people.admin.id, action: 'code.invalidate', event_id: null, student_id: teacher.id, details: '{}' },
+    ]);
+  });
+
+  test('BR-56: a refused invalidation writes no entry: own account, inactive account, unknown account', async () => {
+    const inactive = await addUser({ name: 'Óli Óvirkur', code: '234567', active: false });
+    await as.admin.post('/admin/codes', { action: 'invalidate', id: String(people.admin.id) });
+    await as.admin.post('/admin/codes', { action: 'invalidate', id: String(inactive.id) });
+    await as.admin.post('/admin/codes', { action: 'invalidate', id: '999999' });
+    assert.equal(entries().length, 0);
+  });
+});

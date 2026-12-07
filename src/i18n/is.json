@@ -605,7 +605,7 @@
       "signups": "Skráningar þínar á viðburði, hvort merkt var við mætingu og á hvaða áfanga þú setur fjarvistastigin.",
       "code": "Innskráningarkóðinn þinn, aðeins sem tætigildi sem ekki er hægt að lesa kóðann úr. Þegar kóðinn er búinn til fær stjórnandi hann í skrá með nafni þínu og netfangi, og skólinn sendir þér hann í tölvupósti úr póstkerfi sínu. Vefurinn sjálfur sendir engan tölvupóst.",
       "login": "Það sem þarf til innskráningar: fjöldi misheppnaðra tilrauna, tímabundin læsing eftir of margar tilraunir og innskráningarlota þín.",
-      "log": "Skrá yfir breytingar á skráningum, mætingu, áfangavali og viðburðastjóraréttindum: hver breytti og hvenær."
+      "log": "Skrá yfir breytingar á skráningum, mætingu, áfangavali og viðburðastjóraréttindum, og yfir það þegar stjórnandi býr til nýja innskráningarkóða eða ógildir kóða: hver gerði það og hvenær."
     },
     "storedTeachers": "Um kennara og aðra viðburðastjóra eru geymd kennitala (dulkóðuð), nafn og netfang.",
     "storedNoBalance": "Vefurinn geymir ekki fjarvistastöðu þína og sækir engar aðrar upplýsingar um þig.",
@@ -748,18 +748,18 @@
     }
   },
   "auditLog": {
-    "intro": "Hér sést hver breytti skráningum, mætingu, vali á áfanga og réttindum viðburðastjóra, og hvenær. Nýjustu færslurnar eru efst.",
+    "intro": "Hér sést hver breytti skráningum, mætingu, vali á áfanga og réttindum viðburðastjóra, hver bjó til kóðaskrá eða ógilti kóða, og hvenær. Nýjustu færslurnar eru efst.",
     "filterHeading": "Sía færslur",
     "filterEvent": "Viðburður",
     "allEvents": "Allir viðburðir",
-    "filterStudent": "Nafn nemanda",
+    "filterStudent": "Nafn notanda",
     "apply": "Sía",
     "clear": "Hreinsa síu",
     "when": "Hvenær",
     "who": "Hver",
     "what": "Hvað",
     "event": "Viðburður",
-    "student": "Nemandi",
+    "student": "Notandi",
     "none": "Engar færslur eru í skránni.",
     "noMatches": "Engar færslur passa við síuna.",
     "showing": "Færslur {from}–{to} af {total}",
@@ -769,6 +769,11 @@
     "deletedEvent": "Viðburður nr. {id} (eytt)",
     "course": "Áfangi: {course}",
     "ownership": "Viðburðir sem viðkomandi átti þá: {owned}. Viðburðir sem meðviðburðastjóri: {coteaching}.",
+    "codeCount": "Fjöldi kóða: {count}",
+    "scope": {
+      "without-code": "Notendur án kóða",
+      "all-students": "Allir nemendur"
+    },
     "actions": {
       "signup": {
         "create": "Skráning á viðburð",
@@ -785,6 +790,12 @@
       "event-manager": {
         "grant": "Viðburðastjóraréttindi veitt",
         "revoke": "Viðburðastjóraréttindi tekin"
+      },
+      "code-file": {
+        "make": "Kóðaskrá búin til"
+      },
+      "code": {
+        "invalidate": "Kóði ógiltur"
       }
     },
     "by": {

@@ -115,7 +115,7 @@ Dependencies are passed in, not imported as globals. `createApp({ config, db, se
 5. It builds the CSV from exactly the accounts whose hash was written, in the same format as the office export (flow f), and holds it in memory, keyed to the admin, for 10 minutes. The plain codes exist only in that file.
 6. `GET /admin/codes/file` downloads it, as often as needed until it is discarded, with `Cache-Control: no-store`. Invalidating a code (BR-76) is `POST /admin/codes` with `action=invalidate`: in one transaction it sets the account's `code_hash` to NULL and deletes its sessions.
 
-The audit log (`src/services/audit.js`, table `audit_log`) is written by `signups.js`, `attendance.js`, `choices.js`, `import.js` and `accounts.js` (event-manager grant and revoke), and directly by SQL in `deleteEvent` and `applyImport`. The page that shows it is `/admin/audit`, which reads the log with `auditEntries` (one filtered page of entries, newest first) and `auditEvents` (the events for the filter list) from the same file. The purge empties the whole table.
+The audit log (`src/services/audit.js`, table `audit_log`) is written by `signups.js`, `attendance.js`, `choices.js`, `import.js`, `accounts.js` (event-manager grant and revoke) and `codefile.js` (`code-file.make`, with the scope and the number of codes, and `code.invalidate`; never a code), and directly by SQL in `deleteEvent` and `applyImport`. The page that shows it is `/admin/audit`, which reads the log with `auditEntries` (one page of entries, newest first, filtered by event or by part of any user's name) and `auditEvents` (the events for the filter list) from the same file. The purge empties the whole table.
 
 ## Directory map
 

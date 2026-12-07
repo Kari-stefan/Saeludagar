@@ -1,4 +1,5 @@
 import { toIso } from '../db/index.js';
+import { audit } from './audit.js';
 import { generateCode, hashCode } from './codes.js';
 import { searchTerm } from './events.js';
 import { BOM, CRLF, textField } from './export.js';
@@ -53,13 +54,15 @@ export function createCodeFiles({ db }) {
   const deleteSessions = db.prepare('DELETE FROM sessions WHERE user_id = ?');
 
   // §8 step 4: all the hashes in one transaction. Returns the file rows of the accounts whose hash was
-  // written: their name and email as written, and the code.
-  const writeHashes = db.transaction((scope, accounts, now) => {
+  // written: their name and email as written, and the code. BR-56: the same transaction logs the file
+  // (the scope and the number of hashes, never a code) when at least one hash was written.
+  const writeHashes = db.transaction((scope, accounts, now, adminId) => {
     const rows = [];
     for (const account of accounts) {
       const written = writeHash[scope].get(account.hash, now, account.id);
       if (written) rows.push({ name: written.name, email: written.email, code: account.code });
     }
+    if (rows.length > 0) audit(db, 'code-file.make', adminId, null, null, { scope, count: rows.length });
     return rows;
   });
 
@@ -116,7 +119,7 @@ export function createCodeFiles({ db }) {
           account.hash = await hashCode(account.code);
         }));
       }
-      const written = writeHashes(scope, accounts, toIso(now));
+      const written = writeHashes(scope, accounts, toIso(now), adminId);
       if (written.length === 0) return { error: 'empty' };
       discard(adminId);
       const entry = {
@@ -151,7 +154,7 @@ export function createCodeFiles({ db }) {
     return { search: term, users };
   }
 
-  // BR-76: the account has no code and its sessions are deleted, in one transaction. Returns null
+  // BR-76: the account has no code and its sessions are deleted, in one transaction, and BR-56 logs it. Returns null
   // when there is no such account, otherwise { user } or { user, error }. Refused, changing nothing,
   // for the admin's own account and for an inactive one.
   const invalidate = db.transaction((actorId, userId) => {
@@ -161,6 +164,7 @@ export function createCodeFiles({ db }) {
     if (user.active !== 1) return { user, error: 'admin.codes.errors.inactive' };
     clearCode.run(toIso(), user.id);
     deleteSessions.run(user.id);
+    audit(db, 'code.invalidate', actorId, null, user.id);
     return { user };
   });
 

@@ -605,7 +605,7 @@
       "signups": "Your sign-ups for events, whether your attendance was marked, and which course you give the absence points to.",
       "code": "Your login code, only as a hash that the code cannot be read from. When the code is made, an administrator gets it in a file with your name and email address, and the school emails it to you from its own mail system. The site itself sends no email.",
       "login": "What logging in needs: the number of failed attempts, a temporary lock after too many attempts, and your login session.",
-      "log": "A log of changes to sign-ups, attendance, course choices and the event-manager role: who made the change and when."
+      "log": "A log of changes to sign-ups, attendance, course choices and the event-manager role, and of when an admin makes new login codes or invalidates a code: who did it and when."
     },
     "storedTeachers": "About teachers and other event managers, the site stores the kennitala (encrypted), name and email.",
     "storedNoBalance": "The site does not store your absence balance and fetches no other information about you.",
@@ -748,18 +748,18 @@
     }
   },
   "auditLog": {
-    "intro": "This shows who changed sign-ups, attendance, course choices and Event Manager roles, and when. The newest entries are first.",
+    "intro": "This shows who changed sign-ups, attendance, course choices and Event Manager roles, who made a code file or invalidated a code, and when. The newest entries are first.",
     "filterHeading": "Filter the entries",
     "filterEvent": "Event",
     "allEvents": "All events",
-    "filterStudent": "Student's name",
+    "filterStudent": "User's name",
     "apply": "Filter",
     "clear": "Clear the filter",
     "when": "When",
     "who": "Who",
     "what": "What",
     "event": "Event",
-    "student": "Student",
+    "student": "User",
     "none": "The log has no entries.",
     "noMatches": "No entries match the filter.",
     "showing": "Entries {from}–{to} of {total}",
@@ -769,6 +769,11 @@
     "deletedEvent": "Event no. {id} (deleted)",
     "course": "Course: {course}",
     "ownership": "Events owned at the time: {owned}. Events co-managed: {coteaching}.",
+    "codeCount": "Number of codes: {count}",
+    "scope": {
+      "without-code": "Users without a code",
+      "all-students": "All students"
+    },
     "actions": {
       "signup": {
         "create": "Signed up for an event",
@@ -785,6 +790,12 @@
       "event-manager": {
         "grant": "Event Manager role granted",
         "revoke": "Event Manager role removed"
+      },
+      "code-file": {
+        "make": "Code file made"
+      },
+      "code": {
+        "invalidate": "Code invalidated"
       }
     },
     "by": {
