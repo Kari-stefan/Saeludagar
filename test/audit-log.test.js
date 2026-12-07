@@ -123,7 +123,7 @@ describe('BR-56: the audit log page', () => {
     assert.deepEqual(rows(html).map((cells) => cells[0]), stored.map((at) => formatDateTime('is', at)));
     assert.match(html, /Færslur 1–16 af 16/);
     assert.ok(html.includes(`<a href="/teacher/events/${eventId}">Fjallganga</a>`), 'the event links to its page');
-    for (const header of ['Hvenær', 'Hver', 'Hvað', 'Viðburður', 'Nemandi']) {
+    for (const header of ['Hvenær', 'Hver', 'Hvað', 'Viðburður', 'Notandi']) {
       assert.ok(html.includes(`<th scope="col">${header}</th>`), header);
     }
   });
@@ -305,6 +305,39 @@ describe('BR-56: the audit log page', () => {
     ]);
     assert.equal(rows(html)[0][0], formatDateTime('en', at));
     assert.match(await page(`/admin/audit?student=${encodeURIComponent('nobody')}`, as.english), /No entries match the filter\./);
+  });
+});
+
+describe('BR-56: code files and invalidated codes on the page', () => {
+  test('BR-56: the page shows a code file and an invalidated code, in Icelandic and in English', async () => {
+    const at = '2027-03-11T10:15:00Z';
+    log({ at, actor: people.admin.id, action: 'code-file.make', details: '{"scope":"without-code","count":3}' });
+    log({ at, actor: people.admin.id, action: 'code-file.make', details: '{"scope":"all-students","count":12}' });
+    log({ at, actor: people.admin.id, action: 'code.invalidate', student: people.teacher.id });
+
+    assert.deepEqual(withoutWhen(await page()), [
+      ['Stefán Stjórnandi', 'Kóði ógiltur', '', 'Kennari Prófun'],
+      ['Stefán Stjórnandi', 'Kóðaskrá búin til Allir nemendur Fjöldi kóða: 12', '', ''],
+      ['Stefán Stjórnandi', 'Kóðaskrá búin til Notendur án kóða Fjöldi kóða: 3', '', ''],
+    ]);
+    assert.deepEqual(withoutWhen(await page('/admin/audit', as.english)), [
+      ['Stefán Stjórnandi', 'Code invalidated', '', 'Kennari Prófun'],
+      ['Stefán Stjórnandi', 'Code file made All students Number of codes: 12', '', ''],
+      ['Stefán Stjórnandi', 'Code file made Users without a code Number of codes: 3', '', ''],
+    ]);
+  });
+
+  test('BR-56: details that are not a known scope or a number are left out', async () => {
+    log({ actor: people.admin.id, action: 'code-file.make', details: '{"scope":"<b>x</b>","count":"7","email":"a@example.is"}' });
+    assert.deepEqual(withoutWhen(await page()), [['Stefán Stjórnandi', 'Kóðaskrá búin til', '', '']]);
+  });
+
+  test('BR-56: the name filter finds a teacher whose code was invalidated', async () => {
+    log({ actor: people.admin.id, action: 'code.invalidate', student: people.teacher.id });
+    log({ actor: people.admin.id, action: 'code.invalidate', student: people.thorunn.id });
+    const html = await page(`/admin/audit?student=${encodeURIComponent('PRÓF')}`);
+    assert.deepEqual(withoutWhen(html), [['Stefán Stjórnandi', 'Kóði ógiltur', '', 'Kennari Prófun']]);
+    assert.equal(auditEntries(site.db, { student: 'prófun' }).total, 1);
   });
 });
 

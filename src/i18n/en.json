@@ -37,7 +37,6 @@
     "home": "Sæludagar events",
     "event": "Event",
     "login": "Log in",
-    "newCode": "Get a new code",
     "points": "Absence points",
     "eventNew": "New event",
     "eventEdit": "Edit event",
@@ -45,11 +44,11 @@
     "eventManage": "Manage event",
     "attendance": "Attendance",
     "print": "Participant list",
-    "message": "Email participants",
+    "message": "New announcement",
     "adminHome": "Admin area",
     "settings": "Dates and deadlines",
     "import": "Student import",
-    "codes": "Send codes",
+    "codes": "Verification codes",
     "teachers": "Event Managers",
     "adminEvents": "All events",
     "export": "Export for the office",
@@ -70,27 +69,62 @@
     "failed": "Incorrect kennitala or code",
     "errors": {
       "code": "The code is 6 digits"
-    }
-  },
-  "newCode": {
-    "intro": "Enter your kennitala. If it belongs to an active account, a new code will be sent to the email address on file, and the old code will stop working.",
-    "submit": "Send a new code",
-    "sent": "If the kennitala belongs to an active account, a new code will be sent to the email address on file. Each kennitala can get one new code every 10 minutes.",
-    "back": "Back to log in"
+    },
+    "lostCode": "The school emailed the code to your school address. If you can't find it, contact the school; the address is at the bottom of the page."
   },
   "admin": {
     "home": {
-      "queued": "Queued: {count}",
-      "failed": "Failed: {count}",
       "cards": {
         "settings": "The Sæludagar days, the sign-up window and the course-choice deadline.",
         "import": "Import the student list from a CSV file.",
-        "codes": "Send every student a new login code.",
+        "codes": "Make the code file the school sends the codes from.",
         "teachers": "Teachers, admins and students who manage events.",
         "events": "Every event, who manages it and how many are signed up.",
         "export": "A file for the office with attendance and chosen courses.",
         "purge": "Delete all student data when Sæludagar are over.",
         "audit": "Who changed sign-ups, attendance and course choices, and when."
+      },
+      "withoutCode": "Without a code: {count}"
+    },
+    "codes": {
+      "intro": "Here you make a file with each user's name, email address and code. The school sends the codes from its own mail system, for example with a mail merge. The site sends no email.",
+      "heldHeading": "Your code file",
+      "held": "A code file is ready. Number of codes: {count}. It is available here until {time} and is then discarded.",
+      "download": "Download the file",
+      "makeHeading": "Make a code file",
+      "scope": "Who gets a new code?",
+      "withoutCode": "Users without a code ({count})",
+      "withoutCodeHint": "Every active student and teacher who has no code. Nobody else's code changes.",
+      "allStudents": "All students ({count})",
+      "allStudentsWarning": "Every active student gets a new code, and the code each of them has now stops working. Every student then has to be sent the new code.",
+      "confirm": "I understand that every student's current code stops working.",
+      "slow": "Making the file can take up to a minute.",
+      "make": "Export verification codes",
+      "onlyCopy": "The file is the only copy of the codes. The site does not keep them in readable form, so if the file is lost, new codes have to be made.",
+      "deleteFile": "Delete the file from your computer once the codes have been sent.",
+      "made": "Code file made. Number of codes: {count}. Download it below.",
+      "empty": "Nobody is in this group, so no file was made.",
+      "busy": "A code file is being made. Try again in a moment.",
+      "noFile": "No code file is held. A file is discarded 10 minutes after it is made.",
+      "invalidateHeading": "Invalidate a code",
+      "invalidateHelp": "Use this when a code is lost, never arrived or has reached someone else. The user then cannot log in until they get a new code from the next file for users without a code.",
+      "searchLabel": "Search for a user by name",
+      "search": "Search",
+      "name": "Name",
+      "roleOrBraut": "Teacher or braut",
+      "email": "Email",
+      "status": "Code",
+      "actions": "Actions",
+      "teacher": "Teacher",
+      "hasCode": "Has a code",
+      "noCode": "No code",
+      "invalidate": "Invalidate code",
+      "invalidated": "Code invalidated: {name}. The user is in the next file for users without a code.",
+      "noResults": "No active user was found.",
+      "errors": {
+        "confirm": "Tick the box to confirm.",
+        "self": "You cannot invalidate your own code. Another admin can.",
+        "inactive": "This account is not active, so its code was not invalidated."
       }
     },
     "teachers": {
@@ -112,20 +146,18 @@
       "active": "Active",
       "inactive": "Inactive",
       "you": "(you)",
-      "newCode": "Send a new code",
       "deactivate": "Deactivate",
       "activate": "Reactivate",
       "grantAdmin": "Make admin",
       "revokeAdmin": "Remove admin rights",
       "revokeManager": "Remove Event Manager role",
       "createHeading": "Create an Event Manager account",
-      "createHelp": "The Event Manager receives a code by email to log in with.",
+      "createHelp": "The account gets a code with the next code file under “Verification codes”.",
       "create": "Create account",
-      "created": "Account created: {name}. A code will be sent to {email}.",
+      "created": "Account created: {name}. It has no code until the next code file is made under “Verification codes”.",
       "managerGranted": "Event Manager role granted: {name}",
       "managerRevoked": "Event Manager role removed: {name}",
       "revokeKeepsEvents": "Event Manager role removed: {name}. Events the student still owns: {count}. An admin can move them to another Event Manager: open the event under “All events”, choose “Edit”, then “Transfer management”.",
-      "codeQueued": "A new code will be sent to {email}.",
       "deactivated": "Account deactivated: {name}",
       "deactivatedKeepsEvents": "Account deactivated: {name}. Events the account still owns: {count}. An admin can move them to another Event Manager: open the event under “All events”, choose “Edit”, then “Transfer management”.",
       "activated": "Account reactivated: {name}",
@@ -136,7 +168,6 @@
         "email": "Enter a valid email address",
         "kennitalaTaken": "This kennitala already has an account",
         "self": "You cannot deactivate your own account or remove your own admin rights.",
-        "inactive": "Reactivate the account first.",
         "inactiveStudent": "Only active students can be promoted to Event Manager.",
         "alreadyManager": "This account is already an Event Manager.",
         "teacherKeepsRole": "A teacher is always an Event Manager. The role can only be taken from a student."
@@ -169,65 +200,6 @@
         "deadlinePurges": "This deadline passed 30 days ago or more, so the automatic purge would delete all student data within the hour. Choose another date. To delete the data, use \"Purge data\".",
         "dayHasEvents": "{day} cannot be removed because it has events: {events}. Move them to another day or delete them first."
       }
-    },
-    "codes": {
-      "activeStudents": "Active students: {count}",
-      "warning": "Every active student receives a new code by email. Each student's previous code stops working as soon as the new one is sent.",
-      "confirm": "Send codes to {count} students",
-      "noStudents": "No active students. Import the student list first.",
-      "started": "Codes are being emailed to {count} students. Follow the progress below.",
-      "progressHeading": "Sending progress",
-      "queued": "Queued: {count}",
-      "sent": "Sent since {time}: {count}",
-      "failed": "Failed: {count}",
-      "rate": "Emails go out at most {count} a minute, after other emails.",
-      "refresh": "Refresh the progress"
-    }
-  },
-  "emails": {
-    "common": {
-      "greeting": "Hello {name},",
-      "login": "Log in with your kennitala and the code at:",
-      "noReply": "This email was sent automatically. Please do not reply to it."
-    },
-    "new_code": {
-      "subject": "Your new Sæludagar code",
-      "intro": "A new code was requested for your account on the Sæludagar website. Your new code is:",
-      "oldCode": "Your old code no longer works. Always use the newest code you have received."
-    },
-    "teacher_code": {
-      "subject": "Your code for the Sæludagar website",
-      "intro": "Here is your code for logging in to the Sæludagar website as an Event Manager:",
-      "oldCode": "If you had an older code, it no longer works."
-    },
-    "student_code": {
-      "subject": "Your Sæludagar code",
-      "intro": "On the Sæludagar website you sign up for events during Sæludagar. After attending, you choose a course to have absence points removed. Your code is:",
-      "instructions": "Keep the code. If you lose it, you can get a new one with “Get a new code” on the login page.",
-      "oldCode": "Any older code no longer works."
-    },
-    "event_changed": {
-      "subject": "Event changed: {title}",
-      "intro": "The event {title} that you signed up for has changed.",
-      "now": "Now:",
-      "before": "Before:",
-      "cancel": "If you can no longer come, you can cancel while sign-up is open. More about the event:"
-    },
-    "event_deleted": {
-      "subject": "Event cancelled: {title}",
-      "intro": "The event below, which you signed up for, has been cancelled:",
-      "signups": "Your sign-up has been removed and no longer counts towards your sign-ups."
-    },
-    "signup_added": {
-      "subject": "Added to an event: {title}",
-      "intro": "You have been added to the participants of the event {title}.",
-      "when": "When and where:",
-      "notRight": "If this is not right, you can cancel on the website while sign-up is open, or contact whoever runs the event. More about the event:"
-    },
-    "teacher_message": {
-      "subject": "{subject}",
-      "header": "A message from {teacher} to everyone signed up for {title} ({when}):",
-      "footer": "If you reply to this email, the reply goes to the Event Manager. More about the event:"
     }
   },
   "errors": {
@@ -252,6 +224,8 @@
     "current": "Active students: {count}.",
     "brautir": "Brautir (study programmes): {list}.",
     "noBrautir": "No brautir yet.",
+    "withoutCode": "Active users without a code: {count}",
+    "codesLink": "Export verification codes",
     "previewHeading": "Summary of changes",
     "previewIntro": "The file is valid: {count} students. Confirming makes these changes:",
     "added": "New students: {count}",
@@ -405,7 +379,7 @@
       "heading": "Delete the event",
       "blocked": "The event cannot be deleted because attendance has been marked.",
       "button": "Delete event",
-      "help": "The students signed up ({count}) get an email, and their sign-ups are removed.",
+      "help": "The sign-ups of the students signed up ({count}) are removed. The site does not tell them, so let them know before you delete the event (their addresses are under “Emails”).",
       "confirm": "Yes, delete this event"
     },
     "coteachers": {
@@ -419,7 +393,7 @@
     "transfer": {
       "heading": "Transfer management",
       "current": "Owner now: {name}",
-      "help": "Only admins can move an event to another active Event Manager. The new owner gets everything the owner had. The former owner loses access to the event unless added as a Co-Event Manager. Sign-ups and attendance do not change, and nobody is emailed.",
+      "help": "Only admins can move an event to another active Event Manager. The new owner gets everything the owner had. The former owner loses access to the event unless added as a Co-Event Manager. Sign-ups and attendance do not change.",
       "none": "There is no other active Event Manager.",
       "choose": "New owner",
       "button": "Transfer management",
@@ -457,7 +431,7 @@
       },
       "links": {
         "attendance": "Mark attendance",
-        "message": "Send an email",
+        "message": "New announcement",
         "print": "Print the list",
         "emails": "Emails"
       },
@@ -590,7 +564,7 @@
     "faq": {
       "login": {
         "q": "How do I log in to the site?",
-        "a": "You get a 6-digit login code in your email. To log in, you use your kennitala and the code. If you lose the code or it expires, you can ask for a new code on the login page."
+        "a": "The school emails a 6-digit login code to your school address. To log in, you use your kennitala and the code. If you can't find the code, contact the school; the address is at the bottom of the page."
       },
       "signup": {
         "q": "How do I sign up for events?",
@@ -629,16 +603,16 @@
       "kennitala": "Your kennitala, encrypted. It is used to log you in and so that the office can remove absence points from the right student.",
       "profile": "Your name, school email, braut and courses.",
       "signups": "Your sign-ups for events, whether your attendance was marked, and which course you give the absence points to.",
-      "code": "Your login code, only as a hash that the code cannot be read from.",
-      "login": "What logging in needs: when a code was last sent, the number of failed attempts, a temporary lock after too many attempts, and your login session.",
-      "log": "A log of changes to sign-ups, attendance, course choices and the event-manager role: who made the change and when."
+      "code": "Your login code, only as a hash that the code cannot be read from. When the code is made, an administrator gets it in a file with your name and email address, and the school emails it to you from its own mail system. The site itself sends no email.",
+      "login": "What logging in needs: the number of failed attempts, a temporary lock after too many attempts, and your login session.",
+      "log": "A log of changes to sign-ups, attendance, course choices and the event-manager role, and of when an admin makes new login codes or invalidates a code: who did it and when."
     },
     "storedTeachers": "About teachers and other event managers, the site stores the kennitala (encrypted), name and email.",
     "storedNoBalance": "The site does not store your absence balance and fetches no other information about you.",
     "sourceHeading": "Where the data comes from",
     "source": "The school imports students' kennitala, name, email, braut and courses from its student register. Everything else is created when you use the site.",
     "useHeading": "What it is used for",
-    "use": "So that you can sign up for Sæludagar events, so that those who run an event know who is signed up and can mark attendance, so that you can be sent login codes and notices about events you are signed up for, and so that the school office can remove absence points for attendance.",
+    "use": "So that you can sign up for Sæludagar events, so that those who run an event know who is signed up and can mark attendance, so that the school can send you your login code, and so that the school office can remove absence points for attendance.",
     "seesHeading": "Who sees the data",
     "sees": {
       "self": "You see your own sign-ups, attendance and course choices.",
@@ -651,9 +625,9 @@
     "seesNoOthers": "The data is not passed on to anyone else.",
     "keptHeading": "How long it is kept",
     "kept": "All data about students is deleted after Sæludagar, once the office has its file, and at the latest automatically 30 days after the deadline for choosing courses. Backups are kept for 7 days and are then deleted. Teacher accounts are kept from year to year.",
-    "keptMessages": "Messages that an event's managers send to its participants from the site are kept, and shown to those signed up for the event, until the data is deleted.",
+    "keptMessages": "Messages that an event's managers post to its participants on the site are kept, and shown to those signed up for the event, until the data is deleted.",
     "cookiesHeading": "Cookies",
-    "cookies": "The site uses one cookie. It keeps you logged in and remembers your choice of language and appearance, and it is first set when you open the login page or “Get a new code”, or choose a language or appearance. The site does not measure use, does not track you and loads nothing from anyone else.",
+    "cookies": "The site uses one cookie. It keeps you logged in and remembers your choice of language and appearance, and it is first set when you open the login page or choose a language or appearance. The site does not measure use, does not track you and loads nothing from anyone else.",
     "rightsHeading": "Your rights",
     "rights": "You have the right to know what the school stores about you and to have wrong information corrected. You can also ask for data to be deleted, or object to its use. Contact the school's data protection officer to do so. If you are under 18, your guardians can also get in touch on your behalf.",
     "complaint": "If you think the school is not handling the data correctly, you can complain to the Icelandic Data Protection Authority (Persónuvernd), {site}.",
@@ -688,21 +662,18 @@
     "box": "Came"
   },
   "message": {
-    "recipients": "Recipients: {count} (everyone signed up for the event).",
-    "help": "The email is sent from the school's address, but replies come straight to you. At the top it says, in Icelandic and English, who it's from and which event it's about.",
-    "kept": "The message is also shown under “Announcements” on the event page, to those who are signed up.",
+    "help": "The announcement is shown under “Announcements” on the event page, to those who are signed up. No email is sent.",
     "subject": "Subject",
     "body": "Message",
     "bodyHint": "Write in whichever language you like.",
-    "send": "Send",
-    "sent": "The email is queued and goes out in the next few minutes. Recipients: {count}.",
+    "send": "Post announcement",
+    "sent": "The announcement is now on the event page.",
     "errors": {
       "required": "Fill in this field.",
       "subjectLong": "The subject can be at most 150 characters.",
       "bodyLong": "The message can be at most 5,000 characters.",
       "characters": "The text contains characters that aren't allowed.",
-      "noRecipients": "Nobody is signed up for the event, so nobody would get the email.",
-      "cooldown": "Only one message can be sent per event every 5 minutes. Try again in {minutes} min."
+      "cooldown": "Only one announcement can be posted per event every 5 minutes. Try again in {minutes} min."
     }
   },
   "points": {
@@ -750,8 +721,7 @@
       "students": "Students, their course lists and their login codes",
       "signups": "Sign-ups for events, attendance and course choices",
       "sessions": "Students' logins",
-      "emails": "Emails waiting to be sent to students",
-      "messages": "Messages sent to events' participants, shown under “Announcements”",
+      "messages": "Messages posted to events' participants, shown under “Announcements”",
       "audit": "The audit log"
     },
     "eventsHeading": "Events",
@@ -778,18 +748,18 @@
     }
   },
   "auditLog": {
-    "intro": "This shows who changed sign-ups, attendance, course choices and Event Manager roles, and when. The newest entries are first.",
+    "intro": "This shows who changed sign-ups, attendance, course choices and Event Manager roles, who made a code file or invalidated a code, and when. The newest entries are first.",
     "filterHeading": "Filter the entries",
     "filterEvent": "Event",
     "allEvents": "All events",
-    "filterStudent": "Student's name",
+    "filterStudent": "User's name",
     "apply": "Filter",
     "clear": "Clear the filter",
     "when": "When",
     "who": "Who",
     "what": "What",
     "event": "Event",
-    "student": "Student",
+    "student": "User",
     "none": "The log has no entries.",
     "noMatches": "No entries match the filter.",
     "showing": "Entries {from}–{to} of {total}",
@@ -799,6 +769,11 @@
     "deletedEvent": "Event no. {id} (deleted)",
     "course": "Course: {course}",
     "ownership": "Events owned at the time: {owned}. Events co-managed: {coteaching}.",
+    "codeCount": "Number of codes: {count}",
+    "scope": {
+      "without-code": "Users without a code",
+      "all-students": "All students"
+    },
     "actions": {
       "signup": {
         "create": "Signed up for an event",
@@ -815,6 +790,12 @@
       "event-manager": {
         "grant": "Event Manager role granted",
         "revoke": "Event Manager role removed"
+      },
+      "code-file": {
+        "make": "Code file made"
+      },
+      "code": {
+        "invalidate": "Code invalidated"
       }
     },
     "by": {

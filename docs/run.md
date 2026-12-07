@@ -2,7 +2,7 @@
 
 This guide gets the site running locally for development, and covers what to do when something goes wrong. Commands are shown for **PowerShell** (the default terminal in VS Code on Windows), **Command Prompt**, and **Git Bash / macOS / Linux** wherever they differ.
 
-What is built so far is listed in the [README](../README.md) under Status. Emails, such as login codes, are printed in the terminal instead of being sent.
+What is built so far is listed in the [README](../README.md) under Status. The site sends no email. A login code comes from `npm run create-admin`, from `npm run seed:dev` or from the code file that an admin downloads (see [section 4](#4-start-the-site)).
 
 ## Contents
 1. [What you need](#1-what-you-need)
@@ -36,7 +36,7 @@ What is built so far is listed in the [README](../README.md) under Status. Email
   If your branch already exists on GitHub, use `git switch your-name` instead. Work on your own branch, never on `main` (see [How we work](../README.md#how-we-work)).
 - **A terminal in the project folder.** In VS Code, use File → Open Folder, pick the `Saeludagar` folder, then Terminal → New Terminal. Run every command in this guide there.
 
-You don't need any build tools, a separate database server or a mail server. SQLite runs inside the app, and emails are printed in the terminal.
+You don't need any build tools, a separate database server or a mail server. SQLite runs inside the app, and the site sends no email.
 
 ## 2. Windows: let PowerShell run npm
 
@@ -92,7 +92,7 @@ SCHOOL_NAME=Fjölbrautaskólinn í Breiðholti
 ```
 Save `.env` as UTF-8 (the default in VS Code), or "ö" and "ð" show up garbled.
 
-You can leave the other settings as they are; [section 12](#12-environment-variables) explains each one. Keep `SMTP_HOST` empty on your own computer, so emails are printed instead of sent.
+You can leave the other settings as they are; [section 12](#12-environment-variables) explains each one.
 
 **4. Create the database:**
 ```
@@ -118,7 +118,7 @@ Admin account created for Your Name (you@example.is).
 Login code: 123456
 This is the only time the code is shown. Log in at http://localhost:3000/login
 ```
-Your code is a different 6-digit number. Write it down: this is the only time it is shown. If you lose it, use **Fá nýjan kóða** on the login page; the new code is printed in the `npm run dev` terminal (see [section 4](#4-start-the-site)). No email is sent, so the email address can be made up.
+Your code is a different 6-digit number. Write it down: this is the only time it is shown. If you lose it, [reset the database](#8-reset-your-local-database) and create the account again, or log in as another admin and invalidate the code on **Innskráningarkóðar** (see [section 4](#4-start-the-site)). The site sends no email, so the email address can be made up.
 
 ## 4. Start the site
 
@@ -130,7 +130,7 @@ When you see `Sæludagar is running at http://localhost:3000`, open **http://loc
 
 In production, the site also refuses to start with `CONTACT_EMAIL and PRIVACY_EMAIL must be set to the school's addresses in production`: set both in `.env` to real email addresses ([section 12](#12-environment-variables)).
 
-To stop the server, press `Ctrl+C` in its terminal. It waits up to about 5 seconds for an email it is sending; press `Ctrl+C` again to stop at once. If you started it with `npm.cmd` or from Command Prompt, Windows then asks `Terminate batch job (Y/N)?`. The server has already stopped; type `Y` and press Enter.
+To stop the server, press `Ctrl+C` in its terminal. It waits up to about 5 seconds for open requests; press `Ctrl+C` again to stop at once. If you started it with `npm.cmd` or from Command Prompt, Windows then asks `Terminate batch job (Y/N)?`. The server has already stopped; type `Y` and press Enter.
 
 **What you should see:**
 - **The header:**
@@ -159,21 +159,8 @@ To stop the server, press `Ctrl+C` in its terminal. It waits up to about 5 secon
   ```
   Log in with one of them. A student lands on the front page. Until an admin has added Sæludagar days (see Dates below) it only says the dates are not set; after that **Þínir viðburðir** shows, empty until they sign up. The header shows the student's name and **Útskráning**. A student's session ends after 2 hours without activity. `seed:dev` only makes fake data and refuses to run when `NODE_ENV=production`.
 - **Log in as admin.** Click **Innskráning** and enter your fake kennitala (`0000000001` or `000000-0001`) and the code from [step 6](#3-first-time-setup). You land on the front page, with your events under **Viðburðir sem þú sérð um**. The header now shows your name, **Stjórnendasvæði** (the admin area) and **Útskráning** (log out).
-- **Create a teacher.** Go to Stjórnendasvæði → **Viðburðastjórar**. Enter a name, an email and another fake kennitala, such as `0000000002`. Within a few seconds the teacher's code email appears in the `npm run dev` terminal:
-  ```
-  --- Email (not sent, because SMTP_HOST is empty) ---
-  To: Jón Kennari <jon@example.is>
-  Subject: Kóði fyrir Sæludagavefinn / Your code for the Sæludagar website
-
-  Halló Jón Kennari,
-  …
-      123456
-  …
-  --- End of email ---
-  ```
-  Every email is written in Icelandic first, then English. Log out and log in as the teacher with that code. Teachers don't see Stjórnendasvæði.
-- **On the Viðburðastjórar page** you can also send a teacher a new code, deactivate or reactivate them, and make them an admin or remove that. The same page makes an active student an event manager, or takes that role away, which also removes them as co-teacher of every event. When a deactivated teacher or a student who lost the role still owns events, the message says how many; an admin moves them with **Færa umsjón**. You can't deactivate yourself or remove your own admin rights; another admin can.
-- **Fá nýjan kóða** on the login page prints a new code in the terminal; the old code stops working once the new one is printed. Each kennitala gets at most one new code every 10 minutes, counting codes an admin sends. The page shows the same message every time, even when no code is sent, on purpose. To test without the limit, add `NEW_CODE_LIMIT=off` to your `.env`; the terminal then says `NEW_CODE_LIMIT=off: "Fá nýjan kóða" has no 10-minute limit (development only).` It only works with `NODE_ENV=development`.
+- **Create a teacher.** Go to Stjórnendasvæði → **Viðburðastjórar**. Enter a name, an email and another fake kennitala, such as `0000000002`. The teacher has no code yet, and the page says so: a code comes from the next code file (see **Make a code file** below). Nothing is sent or printed. Once you have a code for the teacher, log out and log in as the teacher with it. Teachers don't see Stjórnendasvæði.
+- **On the Viðburðastjórar page** you can also deactivate or reactivate a teacher, and make them an admin or remove that. The same page makes an active student an event manager, or takes that role away, which also removes them as co-teacher of every event. When a deactivated teacher or a student who lost the role still owns events, the message says how many; an admin moves them with **Færa umsjón**. You can't deactivate yourself or remove your own admin rights; another admin can.
 - **5 wrong codes** for the same kennitala lock it for 15 minutes. While it is locked, even the right code gives "Kennitala eða kóði er rangur".
 - **Dates.** Stjórnendasvæði → **Dagsetningar og frestir**: add and remove Sæludagar days, and set when sign-up opens and closes and the course-choice deadline (each a date and a time, in Icelandic time). "Upplýsingar" shows the current values.
 - **Import students.** Save this as `nemendur.csv` (fake data; UTF-8, or Windows-1252 as Excel saves it):
@@ -184,24 +171,25 @@ To stop the server, press `Ctrl+C` in its terminal. It waits up to about 5 secon
   000000-0202;Páll Pálsson;pall@example.is;Starfsbraut;
   ```
   A longer example with 8 fake students is in [`docs/example-students.csv`](example-students.csv). Stjórnendasvæði → **Innflutningur nemenda** → choose the file → **Hlaða upp og yfirfara**. If any line is wrong, the page lists every error with its line number and saves nothing. Otherwise it shows what will change (new, updated, made inactive, sign-ups removed); nothing is saved until you click **Staðfesta innflutning**, within 10 minutes. Active students who are missing from the file become inactive, and that includes the `seed:dev` students (running `npm run seed:dev` again makes them active again).
-- **Send codes.** Stjórnendasvæði → **Senda kóða** → confirm. Every active student gets a new code, printed in the terminal, at most `SMTP_MAX_PER_MINUTE` (30) a minute and after any other email. A student who already has a code email waiting (for example from **Fá nýjan kóða**) is left out, because a code is already on its way. The page shows how many are queued, sent and failed; reload it to update the numbers. Each student's old code stops working once their new code is printed.
+- **Make a code file.** Stjórnendasvæði → **Innskráningarkóðar** (the import page also links to it with **Flytja út innskráningarkóða** when students have no code). The page shows how many active users have no code and how many students there are. Choose **Notendur án kóða** (every active user without a code, such as the students you just imported and a teacher you created; nobody else's code changes) and press the button. Making the file can take up to about a minute. When it is ready the page shows how many rows it has and when it is discarded, with a download button: download it within 10 minutes. It is `saeludagar-kodar-<date>-<time>.csv`, with the columns `nafn;netfang;kodi`, and it is the only place the plain codes exist: the site keeps only hashes, and a restart of the server discards the file. Nothing is sent. Log in with a code from the file. Delete the file when you are done: on your own computer it holds fake codes, but on the real site it holds real ones. **Allir nemendur** gives every active student a new code and makes the old ones stop working, so it asks you to tick a box first; it leaves teachers alone.
+- **Invalidate a code.** On the same page, **Ógilda kóða**: search for a name, and press the button on a result. That account has no code, cannot log in and is signed out at once; it is in the next **Notendur án kóða** file. You cannot invalidate your own code; another admin can. This is how a lost code, a code that never arrived and a code someone else has learned are handled.
 - **Create an event.** First add at least one Sæludagar day on Dagsetningar og frestir; events can only be on those days. Then, as a teacher or admin, click **Nýr viðburður** at the bottom right of the front page. Fill in the form on the left (the English fields are optional; **Stutt lýsing**, one line, is the text on the card, and **Nánari lýsing** the text on the event page) and, under **Myndir fyrir viðburð** on the right, optionally attach up to 5 JPG, PNG or WebP images of at most 2 MB each. Each one shows before you save and has its own **Fjarlægja myndina** button; the first is the one on the event's card. **Vista drög** saves the event as a draft, which only you, its co-teachers and admins can see. It then appears under **Viðburðir sem þú sérð um**.
 - **Preview and publish.** In that list or on the event's page, **Forskoða** shows its page exactly as students will see it, and **Birta** publishes it. It then appears on the front page, grouped by day; brautir from the student list can be used to filter it. An event with brautir is only for students of those brautir: everyone sees it, marked **Aðeins fyrir**, but only they get **Skrá**. Events with no braut are for everyone and show under every braut.
-- **Edit and delete.** On the event's management page, **Breyta** opens the same dialog as **Nýr viðburður**, holding the event's values and saved images (without JavaScript it goes to the edit page). It edits the event, also after it is published. Under **Myndir fyrir viðburð** you add more images, up to 5 in all, and tick **Fjarlægja myndina** on a saved one to drop it. **Vista** saves and shows the page again with the new values; **Hætta við** throws the changes away. If the day, times or location of a published event change, every student signed up gets an email (printed in the terminal). On the management page, the owner or an admin adds **meðviðburðastjórar** (co-teachers), who can do everything except delete the event and change the co-teachers. Deleting asks you to tick a box first, and isn't possible once attendance has been marked.
+- **Edit and delete.** On the event's management page, **Breyta** opens the same dialog as **Nýr viðburður**, holding the event's values and saved images (without JavaScript it goes to the edit page). It edits the event, also after it is published. Under **Myndir fyrir viðburð** you add more images, up to 5 in all, and tick **Fjarlægja myndina** on a saved one to drop it. **Vista** saves and shows the page again with the new values; **Hætta við** throws the changes away. If the day, times or location of a published event change, nothing is sent: tell the participants with a message. On the management page, the owner or an admin adds **meðviðburðastjórar** (co-teachers), who can do everything except delete the event and change the co-teachers. Deleting asks you to tick a box first, and isn't possible once attendance has been marked. The site does not tell the students who were signed up.
 - **All events.** Stjórnendasvæði → **Allir viðburðir** lists every event with its owner; an admin can manage any of them. On an event's management page an admin also has **Færa umsjón**, which moves the event to another active event manager; the former owner keeps no access unless added as a co-teacher.
 - **Sign up as a student.** First set **Skráning opnar** and **Skráningu lýkur** on Dagsetningar og frestir so that now is in between; outside that window nobody can sign up or cancel. A student clicks **Skrá** on an event's card, or **Skrá mig** on its page. If it works, the event appears under **Þínir viðburðir** and the counter goes up ("1/4"); if not, the page says why: full ("Uppselt"), only for other brautir, already 4 sign-ups, already 2 sign-ups that day, or overlapping another event (named). **Afskrá** on the card, or **Afskrá mig** on the page, frees the place at once.
 - **As a guest,** **Skrá** on a card and **Skrá mig** on a page both go to the login page, and after logging in you come back to the event.
 - **The event's page.** **Nánar** on a card opens it. On a wide screen the images and the description are on the left; an event with several images has arrows to step through them (without JavaScript they scroll sideways). On the right are the sign-up box, **Viðburðastjóri** (the owner's name, and their email once you are logged in) and **Hópur**. Only the event's owner, its co-teachers and admins see the participants' names and emails in **Hópur**; everyone else sees how many are signed up. On a phone everything is in one column.
 - **Participants.** On a published event's page (click its name under **Viðburðir sem þú sérð um**), under **Þátttakendur**:
-  - **Add a student:** search by name and click **Bæta við**. Students with the same name and braut also show their school email. You may go over the maximum, past the braut rule and outside the sign-up window, but not past a student's 4 sign-ups, or 2 on one day, or into an overlap. The student gets an email saying they were added (printed in the terminal).
+  - **Add a student:** search by name and click **Bæta við**. Students with the same name and braut also show their school email. You may go over the maximum, past the braut rule and outside the sign-up window, but not past a student's 4 sign-ups, or 2 on one day, or into an overlap.
   - **Remove a student:** **Fjarlægja**. A student whose attendance is marked can't be removed until it is unticked.
   - **Copy the emails:** **Netföng** jumps to every participant's email, with an **Afrita netföng** button, ready to paste into BCC.
-- **Send a message.** **Senda póst** sends an email to everyone signed up. Each one is printed in the terminal with `Reply-To:` set to your address. The message is also kept and shown under **Tilkynningar** on the event's page, to the students signed up and to those who manage the event.
+- **Post a message.** **Ný tilkynning** on the management page posts a subject and a text. It is kept and shown under **Tilkynningar** on the event's page, to the students signed up and to those who manage the event. No email is sent. A second message for the same event within 5 minutes is refused.
 - **Take attendance.** **Skrá Mætingu** opens a phone-friendly checklist, where each tick saves at once. It only opens from 00:00 on the event's date, so to try it, add today as a Sæludagar day and give an event today's date. Without a course-choice deadline it stays open; after the deadline it is read-only. Nobody ticks their own name: a student who manages an event they are signed up for sees their own row greyed out, and another manager of the event or an admin ticks it.
 - **Give away absence points.** Log in as a student whose attendance has been ticked and click **Fjarvistastig** in the header. The counter at the top shows the points left and the points earned, such as "4/12": 4 for each ticked attendance. Each of the student's courses has **−** and **+**: **+** puts 4 points on the course and **−** takes them back. A course takes at most 4, and the buttons that can't be used are greyed out. After **Frestur til að velja áfanga** on Dagsetningar og frestir, the page is read-only. Of the `seed:dev` students, Jóna and Sara have courses and Páll has none, so he sees a message instead of a list. A student you import needs at least one course in the CSV to have a row here.
 - **Download the office export.** Stjórnendasvæði → **Útflutningur fyrir skrifstofu**. The page shows how many rows the file has, how many of them have no course yet, and whether it is still a **Bráðabirgðaútgáfa** (before **Frestur til að velja áfanga**, or when none is set) or the **Lokaútgáfa**. **Sækja skrána (CSV)** downloads `saeludagar-fjarvistir-YYYY-MM-DD.csv`, with one row for each ticked attendance; its last column, `merkt_af`, says whether a teacher (`kennari`) or a student event manager (`nemandi`) ticked it. It opens in Excel with Icelandic letters and the kennitölur intact. On your own computer the kennitölur in it are the fake ones you created.
-- **Read the audit log.** Stjórnendasvæði → **Aðgerðaskrá** lists who changed sign-ups, attendance, course choices and event-manager rights, and when, newest first. Filter it by event or by part of a student's name.
-- **Purge the student data.** Stjórnendasvæði → **Hreinsun gagna**. The page lists what is deleted (the students, their courses and login codes; sign-ups, attendance and course choices; student sessions; emails waiting for students; the messages sent to events' participants; the audit log) and what is kept (teacher accounts, events and the Sæludagar days). It also says that an event owned by a student who is an event manager moves to you, and that every event becomes a draft. It links to the office export, because the office needs that file first. Before **Frestur til að velja áfanga** (or when none is set) a warning says the export is not final and points may be lost. The page also shows the date of the automatic purge and, once there has been one, the date of the last purge. To purge, type **EYÐA** (in English, **DELETE**) in the box and click **Eyða öllum nemendagögnum**. A message says how many students were deleted. A wrong word gives the page again and deletes nothing. The site also purges by itself 30 days after **Frestur til að velja áfanga**; while it runs, it checks once an hour. On your own computer this deletes your fake students: `npm run seed:dev` or a new import brings some back. How it works is in [architecture.md](architecture.md) (How data flows, g).
+- **Read the audit log.** Stjórnendasvæði → **Aðgerðaskrá** lists who changed sign-ups, attendance, course choices and event-manager rights, who made a code file or invalidated a code, and when, newest first. Filter it by event or by part of a user's name. An entry for a code file shows how many codes it holds, never a code.
+- **Purge the student data.** Stjórnendasvæði → **Hreinsun gagna**. The page lists what is deleted (the students, their courses and login codes; sign-ups, attendance and course choices; student sessions; the messages sent to events' participants; the audit log) and what is kept (teacher accounts, events and the Sæludagar days). It also says that an event owned by a student who is an event manager moves to you, and that every event becomes a draft. It links to the office export, because the office needs that file first. Before **Frestur til að velja áfanga** (or when none is set) a warning says the export is not final and points may be lost. The page also shows the date of the automatic purge and, once there has been one, the date of the last purge. To purge, type **EYÐA** (in English, **DELETE**) in the box and click **Eyða öllum nemendagögnum**. A message says how many students were deleted. A wrong word gives the page again and deletes nothing. The site also purges by itself 30 days after **Frestur til að velja áfanga**; while it runs, it checks once an hour. On your own computer this deletes your fake students: `npm run seed:dev` or a new import brings some back. How it works is in [architecture.md](architecture.md) (How data flows, g).
 - **Print the list.** **Prenta lista** shows the participants with an empty box each. Your browser's print command (`Ctrl+P`) prints only the list.
 
 Who can open which page:
@@ -220,12 +208,12 @@ Who can open which page:
 | Office export | http://localhost:3000/admin/export | Admins |
 | Audit log | http://localhost:3000/admin/audit | Admins |
 | Student import | http://localhost:3000/admin/import | Admins |
-| Send codes | http://localhost:3000/admin/codes | Admins |
+| Login codes (Innskráningarkóðar) | http://localhost:3000/admin/codes | Admins |
 | Purge the student data | http://localhost:3000/admin/purge | Admins |
 
 If you aren't logged in, these pages send you to the login page; if you are logged in without the right role, you get "Aðgangur ekki leyfður" (access denied). The full list of pages is in section 6 of [AGENT_START.md](AGENT_START.md).
 
-To use a different port, set `PORT` in `.env` (and `BASE_URL` to match, because it is the link in the emails). The server restarts on the new port by itself; open that port instead.
+To use a different port, set `PORT` in `.env` (and `BASE_URL` to match, which `create-admin` uses in the login link it prints). The server restarts on the new port by itself; open that port instead.
 
 ## 5. Working on the code
 
@@ -240,13 +228,13 @@ What you need to do after a change depends on the file:
 |---|---|
 | JavaScript in `src/` | Nothing. The server restarts by itself (you'll see `Restarting 'src/server.js'`). |
 | `.env` | Nothing. The server restarts by itself with the new values (you'll see `Change detected in '….env'`). |
-| A view in `src/views/` (`.ejs`), including the email templates in `src/views/emails/` | Refresh the browser. The next email uses the changed template. |
+| A view in `src/views/` (`.ejs`) | Refresh the browser. |
 | Text in `src/i18n/is.json` or `en.json` | Restart the server (`Ctrl+C`, then `npm run dev`). These files are only read when the server starts. |
 | Styles in `scss/` | With `npm run watch:css` running, refresh the browser. Otherwise run `npm run build:css` first. |
 
 A restart doesn't log you out or reset the language: sessions are kept in the database.
 
-Keep `NODE_ENV=development` in your `.env`. In production mode, views are cached until the server restarts, emails are no longer printed in the terminal, and the session cookie only works over HTTPS, so logging in and the ÍS/EN switch stop working on `http://localhost`.
+Keep `NODE_ENV=development` in your `.env`. In production mode, views are cached until the server restarts, and the session cookie only works over HTTPS, so logging in and the ÍS/EN switch stop working on `http://localhost`.
 
 ## 6. Run the tests
 
@@ -314,8 +302,6 @@ Find the message you see in the left column.
 | `KENNITALA_ENC_KEY is not set. Copy .env.example to .env and fill it in` (or `KENNITALA_HMAC_KEY`) | That key in `.env` is empty. Both kennitala keys are required from milestone 2 | Paste generated values ([step 3](#3-first-time-setup)) and save `.env`. Check that the name doesn't appear twice. |
 | `KENNITALA_ENC_KEY must be 32 random bytes, base64-encoded` (or `KENNITALA_HMAC_KEY`) | The value isn't a whole generated key. Often the `=` at the end is missing, or it has extra quotes or spaces | Generate new values ([step 3](#3-first-time-setup)) and paste the whole line. |
 | `KENNITALA_ENC_KEY and KENNITALA_HMAC_KEY must be different` | The same value was pasted for both keys | Run the [step 3](#3-first-time-setup) command again; it prints a different value on each line. |
-| `MAIL_FROM is not set. Set it to the school's noreply address` | `SMTP_HOST` is set in `.env`, so the site tries to send real email | On your own computer, leave `SMTP_HOST=` empty, so emails are printed in the terminal. |
-| `SMTP_PORT is 465, so SMTP_SECURE must be true` (or `SMTP_PORT is 587, so SMTP_SECURE must be false`) | The port and `SMTP_SECURE` don't match, so every email would fail. Port 465 uses TLS from the start; 587 switches to TLS after connecting | Set `SMTP_SECURE=true` for 465 or `SMTP_SECURE=false` for 587. Check that `SMTP_SECURE=` appears only once in `.env`. |
 | `The database is not set up. Run: npm run migrate` | The database hasn't been created yet, or was made by a different version of the code. `npm run create-admin` shows it too | Run `npm run migrate`, then restart `npm run dev` (it doesn't restart by itself after a migrate). If migrate says `Unknown database schema version`, see that row. |
 | "Ekki tókst að ljúka aðgerðinni. Athugaðu nettenginguna og reyndu aftur." after pressing **Skrá** or **Afskrá** on a card, or "Ekki tókst að vista viðburðinn. Athugaðu nettenginguna og reyndu aftur." in the **Nýr viðburður** dialog | The page could not reach the server, or the server answered with an error. On your own computer that usually means `npm run dev` is stopped or restarting | Look at the `npm run dev` terminal, which shows the reason, then press the button again. Nothing you typed is lost. |
 | "Innskráningin þín rann út, svo ekki tókst að vista viðburðinn" in the **Nýr viðburður** dialog | Your session ended (after 2 hours without activity for a student, 12 for a teacher), your right to manage events was taken away, or you logged in again in another tab | Copy what you typed, reload the page and log in again. |
@@ -325,11 +311,8 @@ Find the message you see in the left column.
 | `Kennitala must be 10 digits`, `Enter a valid email address` or `Enter a name` from `create-admin` | That value has the wrong format | The kennitala is 10 digits, with or without a hyphen after the 6th: `0000000001` or `000000-0001`. |
 | `seed:dev only creates fake development data. It does not run when NODE_ENV=production.` | `NODE_ENV` in `.env` is `production` | Set `NODE_ENV=development` (see [section 5](#5-working-on-the-code)). |
 | `Skipped 0000000103: it belongs to a teacher account.` from `seed:dev` | You created a teacher with one of the fake students' kennitölur | Log in with the other fake students, or [reset the database](#8-reset-your-local-database). |
-| `This kennitala already has an account` from `create-admin` | You already created an account with that kennitala | Log in with it. If you've lost the code, use **Fá nýjan kóða** on the login page and read the new code in the `npm run dev` terminal. |
-| "Kennitala eða kóði er rangur" with a code you know is right | 5 wrong codes have locked that kennitala for 15 minutes; or a newer code was sent, and only the newest works; or the account was deactivated; or the kennitala keys in `.env` have changed | Wait 15 minutes; or use the newest code in the terminal; or have another admin reactivate the account. If you changed the keys, [reset the database](#8-reset-your-local-database). |
-| **Fá nýjan kóða** prints no email in the terminal | Each kennitala gets one new code every 10 minutes, counting codes an admin sends. Kennitölur without an active account get nothing. The page shows the same message either way, on purpose | Wait 10 minutes and try again, and check the kennitala. Emails appear within about 5 seconds. While testing on your own computer, `NEW_CODE_LIMIT=off` in `.env` removes the limit. |
-| `Email 3 (new_code) could not be sent: Connection timeout` (or `Greeting never received`, `connect ETIMEDOUT`), especially on a server or VPS | The mail server can't be reached. Many hosting providers block outgoing mail ports (25, 465, 587) on new servers | Test from that machine: `timeout 5 bash -c '</dev/tcp/smtp.gmail.com/465' && echo open \|\| echo blocked` (and the same with 587). If both are blocked, ask the provider to unblock outgoing mail, or leave `SMTP_HOST=` empty so emails are printed in the terminal. |
-| `Email 3 (teacher_code) could not be sent: …` in the terminal, or "Tókst ekki að senda: 1" / "Failed: 1" on Stjórnendasvæði | The site tried to send an email through `SMTP_HOST` and the mail server refused or didn't answer; the text after `could not be sent:` is the reason. A dropped or timed-out connection is tried once more a few seconds later before this message appears. A failed email is retried 5 times, 1, 2, 4, 8 and 16 minutes apart; after that it counts as failed | On your own computer, leave `SMTP_HOST=` empty, so emails are printed instead. On the server, check the `SMTP_` settings. A failed code email can be replaced with a new one: **Senda nýjan kóða** on the Viðburðastjórar page, or **Fá nýjan kóða**. |
+| `This kennitala already has an account` from `create-admin` | You already created an account with that kennitala | Log in with it. If you've lost the code, log in as another admin, invalidate the code on **Innskráningarkóðar** and make a **Notendur án kóða** file, or [reset the database](#8-reset-your-local-database). |
+| "Kennitala eða kóði er rangur" with a code you know is right | 5 wrong codes have locked that kennitala for 15 minutes; or a newer code was made (an **Allir nemendur** code file replaces the old code), and only the newest works; or the account was deactivated; or the kennitala keys in `.env` have changed | Wait 15 minutes; or use the newest code from the code file; or have another admin reactivate the account. If you changed the keys, [reset the database](#8-reset-your-local-database). |
 | "Lína 3: kennitala verður að vera 10 tölustafir" (or another "Lína …" error) on Innflutningur nemenda | That line of the CSV file is wrong. Nothing was imported | Fix every listed line and upload the file again. The header must be `kennitala;nafn;netfang;braut;afangi`. In Excel, save as **CSV (semicolon delimited)** or **CSV UTF-8**. |
 | "Lína …: kennitala verður að vera 10 tölustafir" for kennitölur that look right in Excel, or Excel shows `201` instead of `0000000201` | Excel and Google Sheets treat a kennitala without a hyphen as a number and drop its leading zeros. Saving from there writes the shortened value. Real kennitölur of people born on the 1st–9th of a month start with 0 | Don't save the CSV from a spreadsheet after only opening it. Write kennitölur with the hyphen (`000000-0201`), which spreadsheets keep as text, or import the CSV into Excel with the kennitala column set to **Text**. |
 | "Skráning er ekki opin núna." when a student clicks **Skrá mig** or **Afskrá mig** | The time now is outside the sign-up window, or the window isn't set | As admin, set **Skráning opnar** and **Skráningu lýkur** on Dagsetningar og frestir. The times are Icelandic time (UTC). |
@@ -344,7 +327,7 @@ Find the message you see in the left column.
 | "Lína 1: fyrirsögnin verður að vera kennitala;nafn;netfang;braut;afangi" | The first line isn't the agreed header, or the file isn't CSV (for example an `.xlsx` file) | Make the first line exactly the header above and save the file as CSV. |
 | "Innflutningurinn rann út eða var þegar staðfestur" | More than 10 minutes passed between the upload and **Staðfesta innflutning**, the import was already confirmed or cancelled, or it was uploaded in another browser | Upload the file again and confirm within 10 minutes. |
 | "Skráin er of stór. Hámarkið er 5 MB." | The file is bigger than the 5 MB limit | Check that it is the student CSV; a full school list is far smaller. |
-| Codes from **Senda kóða** appear slowly in the terminal | Emails go out at most `SMTP_MAX_PER_MINUTE` (30) a minute, on purpose, so the school's mail server doesn't block them | Wait; the Senda kóða page shows the progress. Login codes (**Fá nýjan kóða**) and messages go before them. |
+| The code file takes a long time to make | Each code is hashed on purpose slowly (scrypt), a few at a time so that logins still work. A file for a thousand students can take up to about a minute | Wait; the page says so. If the server is restarted meanwhile, the file is lost: make it again. |
 | "Eyðublaðið er útrunnið" / "This form has expired" | The page was open so long that your session ended (after 2 hours without activity, or 12 hours for teachers and admins) | Go back, reload the page and try again. If it happens every time, check that your browser allows cookies for `localhost`. |
 | "Aðgangur ekki leyfður" / "Access denied" | You're logged in, but your account can't open that page, for example a teacher opening `/admin` | Log in with an admin account, or have an admin make you an admin. |
 | `Port 3000 is already in use. Stop the other server, or set PORT in .env to a free port.` | Something else is using the port | If it's your own `npm run dev` in another terminal, the site is already running there: press `Ctrl+C` in this terminal and use the other one. If another program uses the port, set `PORT=3001` (and `BASE_URL`) in `.env`. |
@@ -366,7 +349,7 @@ If you're still stuck, copy the whole error from the terminal into a message to 
 
 ### Not covered here
 
-- **Real email** needs the school's SMTP details (open question 4 in [AGENT_START.md](AGENT_START.md)). Until then, keep `SMTP_HOST` empty; emails are printed in the `npm run dev` terminal.
+- **Real login codes** reach students only through the code file, which the school mails out from its own mail system (README, Through the year). The site sends no email.
 - **Deployment** to the school's server: the guide is in the [README](../README.md#deployment). The deployment itself happens separately, once it is approved.
 
 ## 11. npm scripts
@@ -406,7 +389,7 @@ npm run loadtest
 npm run loadtest -- --students 50 --events 8 --window 2
 ```
 
-The options are `--students` (default 1000), `--events` (default 40) and `--window`, the seconds over which the students start (default 20, under 60). It makes its own temporary folder with a fresh database and random keys, starts the site (`src/server.js`) in production mode on a free port, logs in the fake students, and lets each one try 6 sign-ups, more than the limit of 4. It ignores the database, folders, keys and SMTP values in your `.env`, so it never touches your data, and it removes its folder when it ends. The full test takes about half a minute. Run it only on your own computer, never against the live site. A short run prints this (times will differ):
+The options are `--students` (default 1000), `--events` (default 40) and `--window`, the seconds over which the students start (default 20, under 60). It makes its own temporary folder with a fresh database and random keys, starts the site (`src/server.js`) in production mode on a free port, logs in the fake students, and lets each one try 6 sign-ups, more than the limit of 4. It ignores the database, folders, and keys in your `.env`, so it never touches your data, and it removes its folder when it ends. The full test takes about half a minute. Run it only on your own computer, never against the live site. A short run prints this (times will differ):
 
 ```
 Sæludagar load test (fake data, temporary database)
@@ -438,7 +421,7 @@ Result: PASS
 |---|---|---|
 | `NODE_ENV` | `development` or `production` | `development` |
 | `PORT` | Port the site listens on | `3000` |
-| `BASE_URL` | Public address of the site, used in emails | `http://localhost:3000` |
+| `BASE_URL` | Public address of the site, used in the login link that `npm run create-admin` prints and in the output of `npm run seed:dev` | `http://localhost:3000` |
 | `SCHOOL_NAME` | Shown in the header and the title: "Sæludagar – {SCHOOL_NAME}". Set it to `Fjölbrautaskólinn í Breiðholti` | empty |
 | `CONTACT_EMAIL` | The school's contact address for Sæludagar, shown in the footer of every page and on "Persónuvernd" (BR-58). **Required in production**: the site refuses to start without a valid address. May be empty in development | empty |
 | `PRIVACY_EMAIL` | The school's data protection officer, shown on "Persónuvernd" (BR-58). **Required in production**, like `CONTACT_EMAIL` | empty |
@@ -448,11 +431,8 @@ Result: PASS
 | `SESSION_SECRET` | **Required.** Signs the session cookie | none |
 | `KENNITALA_ENC_KEY` | **Required.** Encrypts kennitölur. If the two kennitala keys are lost, stored kennitölur cannot be read or matched: the student CSV has to be imported again, and every teacher account, the admin's included, created again. On the server, keep a copy of the keys somewhere other than the database backups. | none |
 | `KENNITALA_HMAC_KEY` | **Required.** A separate key for kennitala lookups | none |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | The school's mail server. `MAIL_FROM` (the noreply address) is required when `SMTP_HOST` is set. `SMTP_SECURE` is `true` for port 465 and `false` for port 587; the server won't start if they don't match. If `SMTP_HOST` is empty, development prints emails to the console instead of sending them; production never prints them, and they stay queued | empty, `587`, `false` |
-| `SMTP_MAX_PER_MINUTE` | Sending limit for bulk email | `30` |
 | `HOST` | The address the site listens on. Empty means `127.0.0.1` (this machine only) when `NODE_ENV=production`, and every network interface in development. A value overrides both | empty |
 | `TRUST_PROXY` | Set to `1` behind nginx in production | `0` |
-| `NEW_CODE_LIMIT` | `off` removes the 10-minute limit on "Fá nýjan kóða" (BR-08) for testing. Only works when `NODE_ENV=development`; never set it on the server | empty (limit on) |
 
 ## 13. Cloud sessions
 

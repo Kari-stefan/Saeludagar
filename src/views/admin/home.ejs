@@ -1,6 +1,7 @@
 <%#
   §6 "Stjórnendasvæði": a bento grid with one card for each admin page. Each card is one link. The
-  "Senda kóða" card also shows the email queue's two numbers. The dates are on "Upplýsingar".
+  "Innskráningarkóðar" card also shows how many active users have no code (BR-75). The dates are on
+  "Upplýsingar".
 -%>
 <%- include('../partials/header', { pageTitle: t('pages.adminHome') }) %>
 <h1><%= t('pages.adminHome') %></h1>
@@ -9,7 +10,7 @@
   const cards = [
     ['settings', '/admin/settings', 'settings', 'settings'],
     ['import', '/admin/import', 'import', 'upload'],
-    ['codes', '/admin/codes', 'codes', 'mail'],
+    ['codes', '/admin/codes', 'codes', 'download'],
     ['teachers', '/admin/teachers', 'teachers', 'users'],
     ['events', '/admin/events', 'adminEvents', 'calendar'],
     ['export', '/admin/export', 'export', 'download'],
@@ -24,7 +25,7 @@
     <span class="bento__title"><%= t(`pages.${title}`) %></span>
     <span class="bento__text"><%= t(`admin.home.cards.${name}`) %></span>
     <% if (name === 'codes') { -%>
-    <span class="bento__meta"><span><%= t('admin.home.queued', { count: outbox.queued }) %></span><span><%= t('admin.home.failed', { count: outbox.failed }) %></span></span>
+    <span class="bento__meta"><span><%= t('admin.home.withoutCode', { count: codeCounts.withoutCode }) %></span></span>
     <% } -%>
   </a></li>
   <% } -%>

@@ -4,7 +4,7 @@ import { requireEventAccess, requireTeacher } from '../middleware/auth.js';
 import { verifyCsrf } from '../middleware/csrf.js';
 import { setFlash } from '../middleware/flash.js';
 import { attendanceWindow, setAttendance } from '../services/attendance.js';
-import { createMessageCooldown, queueTeacherMessage, validateMessage } from '../services/email.js';
+import { addEventMessage, createMessageCooldown, validateMessage } from '../services/messages.js';
 import {
   addCoteacher, coteacherCandidates, createEvent, deleteEvent, moveEvent, ownerCandidates, publishEvent, removeCoteacher,
   updateEvent, validateEvent,
@@ -231,13 +231,11 @@ export function teacherRouter({ config, db }) {
     res.render('teacher/print', { event: req.event, participants: eventParticipants(db, req.event.id) });
   });
 
-  // BR-50: a message to everyone signed up, sent from the noreply address with the teacher as Reply-To.
-  const recipientsOf = (event) => eventParticipants(db, event.id).filter((student) => student.active);
+  // BR-50: a message to everyone signed up, posted to "Tilkynningar" on the event page (BR-73).
   const messageCooldown = createMessageCooldown(); // BR-50: one message per event every 5 minutes
   const renderMessage = (req, res, status, { values = {}, errors = {}, minutes = 0 } = {}) => res.status(status).render('teacher/message', {
     event: req.event,
     minutes,
-    recipients: recipientsOf(req.event).length,
     values,
     errors,
     limits: validateMessage({}).limits,
@@ -248,16 +246,12 @@ export function teacherRouter({ config, db }) {
   router.post('/events/:id/message', access('editor'), (req, res) => {
     const { event } = req;
     const { values, errors } = validateMessage(req.body ?? {});
-    const recipients = recipientsOf(event);
-    if (recipients.length === 0) errors.recipients = 'message.errors.noRecipients';
     if (Object.keys(errors).length > 0) return renderMessage(req, res, 400, { values, errors });
     const minutes = messageCooldown.minutesLeft(event.id);
     if (minutes > 0) return renderMessage(req, res, 400, { values, errors: { cooldown: 'message.errors.cooldown' }, minutes });
-    const count = queueTeacherMessage(db, {
-      event, teacherId: req.user.id, studentIds: recipients.map((student) => student.id), ...values,
-    });
+    addEventMessage(db, { eventId: event.id, ...values });
     messageCooldown.start(event.id);
-    setFlash(req, 'success', 'message.sent', { count });
+    setFlash(req, 'success', 'message.sent');
     res.redirect(303, `/teacher/events/${event.id}`);
   });
 

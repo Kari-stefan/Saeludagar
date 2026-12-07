@@ -37,7 +37,6 @@
     "home": "Viðburðir á Sæludögum",
     "event": "Viðburður",
     "login": "Innskráning",
-    "newCode": "Fá nýjan kóða",
     "points": "Fjarvistastig",
     "eventNew": "Nýr viðburður",
     "eventEdit": "Breyta viðburði",
@@ -45,11 +44,11 @@
     "eventManage": "Umsjón viðburðar",
     "attendance": "Mæting",
     "print": "Þátttakendalisti",
-    "message": "Senda póst á þátttakendur",
+    "message": "Ný tilkynning",
     "adminHome": "Stjórnendasvæði",
     "settings": "Dagsetningar og frestir",
     "import": "Innflutningur nemenda",
-    "codes": "Senda kóða",
+    "codes": "Innskráningarkóðar",
     "teachers": "Viðburðastjórar",
     "adminEvents": "Allir viðburðir",
     "export": "Útflutningur fyrir skrifstofu",
@@ -70,27 +69,62 @@
     "failed": "Kennitala eða kóði er rangur",
     "errors": {
       "code": "Kóðinn er 6 tölustafir"
-    }
-  },
-  "newCode": {
-    "intro": "Sláðu inn kennitöluna þína. Ef hún tilheyrir virkum aðgangi verður nýr kóði sendur á netfangið sem er skráð á aðganginn og gamli kóðinn hættir að virka.",
-    "submit": "Senda nýjan kóða",
-    "sent": "Ef kennitalan tilheyrir virkum aðgangi verður nýr kóði sendur á netfangið sem er skráð á aðganginn. Hver kennitala getur fengið einn nýjan kóða á 10 mínútna fresti.",
-    "back": "Aftur í innskráningu"
+    },
+    "lostCode": "Skólinn sendi kóðann á skólanetfangið þitt. Ef þú finnur hann ekki skaltu hafa samband við skólann; netfangið er neðst á síðunni."
   },
   "admin": {
     "home": {
-      "queued": "Í biðröð: {count}",
-      "failed": "Tókst ekki að senda: {count}",
       "cards": {
         "settings": "Sæludagar, skráningartími og frestur til að velja áfanga.",
         "import": "Lestu inn nemendalista úr CSV-skrá.",
-        "codes": "Sendu öllum nemendum nýjan innskráningarkóða.",
+        "codes": "Búðu til kóðaskrá sem skólinn sendir kóðana úr.",
         "teachers": "Kennarar, stjórnendur og nemendur sem sjá um viðburði.",
         "events": "Allir viðburðir, hver sér um þá og hve margir eru skráðir.",
         "export": "Skrá fyrir skrifstofuna með mætingu og völdum áföngum.",
         "purge": "Eyddu öllum nemendagögnum þegar Sæludögum er lokið.",
         "audit": "Hver breytti skráningum, mætingu og vali á áföngum, og hvenær."
+      },
+      "withoutCode": "Án kóða: {count}"
+    },
+    "codes": {
+      "intro": "Hér býrðu til skrá með nafni, netfangi og kóða hvers notanda. Skólinn sendir kóðana úr eigin póstkerfi, til dæmis með póstsamruna. Vefurinn sendir engan póst.",
+      "heldHeading": "Kóðaskráin þín",
+      "held": "Kóðaskrá er tilbúin. Fjöldi kóða: {count}. Hún er aðgengileg hér til kl. {time} og hverfur þá.",
+      "download": "Sækja skrána",
+      "makeHeading": "Búa til kóðaskrá",
+      "scope": "Hverjir fá nýjan kóða?",
+      "withoutCode": "Notendur án kóða ({count})",
+      "withoutCodeHint": "Allir virkir nemendur og kennarar sem hafa engan kóða. Kóðar annarra breytast ekki.",
+      "allStudents": "Allir nemendur ({count})",
+      "allStudentsWarning": "Allir virkir nemendur fá nýjan kóða og kóðinn sem hver þeirra hefur núna hættir að virka. Þá þarf að senda öllum nemendum nýja kóðann.",
+      "confirm": "Ég skil að núverandi kóðar allra nemenda hætta að virka.",
+      "slow": "Það getur tekið allt að mínútu að búa til skrána.",
+      "make": "Flytja út innskráningarkóða",
+      "onlyCopy": "Skráin er eina eintakið af kóðunum. Vefurinn geymir þá ekki læsilega, svo ef skráin glatast þarf að búa til nýja kóða.",
+      "deleteFile": "Eyddu skránni af tölvunni þegar kóðarnir hafa verið sendir.",
+      "made": "Kóðaskrá búin til. Fjöldi kóða: {count}. Sæktu hana hér fyrir neðan.",
+      "empty": "Enginn er í þessum hópi, svo engin skrá var búin til.",
+      "busy": "Verið er að búa til kóðaskrá. Reyndu aftur eftir augnablik.",
+      "noFile": "Engin kóðaskrá bíður. Skrá hverfur 10 mínútum eftir að hún er búin til.",
+      "invalidateHeading": "Ógilda kóða",
+      "invalidateHelp": "Notaðu þetta þegar kóði týnist, berst ekki eða kemst í hendur annarra. Notandinn getur þá ekki skráð sig inn fyrr en hann fær nýjan kóða úr næstu skrá fyrir notendur án kóða.",
+      "searchLabel": "Leita að notanda eftir nafni",
+      "search": "Leita",
+      "name": "Nafn",
+      "roleOrBraut": "Kennari eða braut",
+      "email": "Netfang",
+      "status": "Kóði",
+      "actions": "Aðgerðir",
+      "teacher": "Kennari",
+      "hasCode": "Með kóða",
+      "noCode": "Án kóða",
+      "invalidate": "Ógilda kóða",
+      "invalidated": "Kóði ógiltur: {name}. Notandinn er í næstu skrá fyrir notendur án kóða.",
+      "noResults": "Enginn virkur notandi fannst.",
+      "errors": {
+        "confirm": "Hakaðu í reitinn til að staðfesta.",
+        "self": "Þú getur ekki ógilt þinn eigin kóða. Annar stjórnandi getur það.",
+        "inactive": "Aðgangurinn er óvirkur, svo kóðinn var ekki ógiltur."
       }
     },
     "teachers": {
@@ -112,20 +146,18 @@
       "active": "Virkur",
       "inactive": "Óvirkur",
       "you": "(þú)",
-      "newCode": "Senda nýjan kóða",
       "deactivate": "Gera óvirkan",
       "activate": "Virkja",
       "grantAdmin": "Gera að stjórnanda",
       "revokeAdmin": "Taka stjórnandaréttindi",
       "revokeManager": "Taka viðburðastjóraréttindi",
       "createHeading": "Stofna aðgang viðburðastjóra",
-      "createHelp": "Viðburðastjóri fær kóða sendan í tölvupósti til að skrá sig inn með.",
+      "createHelp": "Aðgangurinn fær kóða með næstu kóðaskrá undir „Innskráningarkóðar“.",
       "create": "Stofna aðgang",
-      "created": "Aðgangur stofnaður: {name}. Kóði verður sendur á {email}.",
+      "created": "Aðgangur stofnaður: {name}. Hann hefur engan kóða fyrr en næsta kóðaskrá er búin til undir „Innskráningarkóðar“.",
       "managerGranted": "Viðburðastjóraréttindi veitt: {name}",
       "managerRevoked": "Viðburðastjóraréttindi tekin af: {name}",
       "revokeKeepsEvents": "Viðburðastjóraréttindi tekin af: {name}. Fjöldi viðburða sem nemandinn á enn: {count}. Stjórnandi getur fært þá til annars viðburðastjóra: opnaðu viðburðinn undir „Allir viðburðir“, veldu „Breyta“ og svo „Færa umsjón“.",
-      "codeQueued": "Nýr kóði verður sendur á {email}.",
       "deactivated": "Aðgangur gerður óvirkur: {name}",
       "deactivatedKeepsEvents": "Aðgangur gerður óvirkur: {name}. Fjöldi viðburða sem aðgangurinn á enn: {count}. Stjórnandi getur fært þá til annars viðburðastjóra: opnaðu viðburðinn undir „Allir viðburðir“, veldu „Breyta“ og svo „Færa umsjón“.",
       "activated": "Aðgangur virkjaður: {name}",
@@ -136,7 +168,6 @@
         "email": "Sláðu inn gilt netfang",
         "kennitalaTaken": "Þessi kennitala er þegar með aðgang",
         "self": "Þú getur ekki gert þinn eigin aðgang óvirkan eða tekið af þér stjórnandaréttindin.",
-        "inactive": "Virkjaðu aðganginn fyrst.",
         "inactiveStudent": "Aðeins er hægt að gera virka nemendur að viðburðastjórum.",
         "alreadyManager": "Þessi aðgangur er nú þegar viðburðastjóri.",
         "teacherKeepsRole": "Kennari er alltaf viðburðastjóri. Réttindin er aðeins hægt að taka af nemanda."
@@ -169,65 +200,6 @@
         "deadlinePurges": "Þessi frestur rann út fyrir 30 dögum eða meira, svo sjálfvirka hreinsunin myndi eyða öllum nemendagögnum innan klukkustundar. Veldu aðra dagsetningu. Ef þú vilt eyða gögnunum skaltu nota „Hreinsun gagna“.",
         "dayHasEvents": "Ekki er hægt að fjarlægja {day} því viðburðir eru á deginum: {events}. Færðu þá á annan dag eða eyddu þeim fyrst."
       }
-    },
-    "codes": {
-      "activeStudents": "Virkir nemendur: {count}",
-      "warning": "Allir virkir nemendur fá nýjan kóða í tölvupósti. Fyrri kóði hvers nemanda hættir að virka um leið og nýi kóðinn er sendur.",
-      "confirm": "Senda kóða á {count} nemendur",
-      "noStudents": "Engir virkir nemendur. Fluttu inn nemendalistann fyrst.",
-      "started": "Kóðar fara í tölvupósti til {count} nemenda. Fylgstu með stöðunni hér fyrir neðan.",
-      "progressHeading": "Staða sendingar",
-      "queued": "Í biðröð: {count}",
-      "sent": "Sendir síðan {time}: {count}",
-      "failed": "Tókst ekki að senda: {count}",
-      "rate": "Pósturinn fer út í mesta lagi {count} á mínútu, á eftir öðrum pósti.",
-      "refresh": "Uppfæra stöðuna"
-    }
-  },
-  "emails": {
-    "common": {
-      "greeting": "Halló {name},",
-      "login": "Skráðu þig inn með kennitölunni þinni og kóðanum á:",
-      "noReply": "Þessi póstur var sendur sjálfvirkt. Vinsamlegast svaraðu honum ekki."
-    },
-    "new_code": {
-      "subject": "Nýr kóði fyrir Sæludaga",
-      "intro": "Beðið var um nýjan kóða fyrir aðganginn þinn á Sæludagavefnum. Nýi kóðinn þinn er:",
-      "oldCode": "Gamli kóðinn virkar ekki lengur. Notaðu alltaf nýjasta kóðann sem þú fékkst."
-    },
-    "teacher_code": {
-      "subject": "Kóði fyrir Sæludagavefinn",
-      "intro": "Hér er kóðinn þinn til að skrá þig inn á Sæludagavefinn sem viðburðastjóri:",
-      "oldCode": "Ef þú áttir eldri kóða virkar hann ekki lengur."
-    },
-    "student_code": {
-      "subject": "Kóðinn þinn fyrir Sæludaga",
-      "intro": "Á Sæludagavefnum skráir þú þig á viðburði á Sæludögum. Eftir að þú mætir velur þú áfanga sem fær fjarvistastig felld niður. Kóðinn þinn er:",
-      "instructions": "Geymdu kóðann. Ef þú týnir honum geturðu fengið nýjan með „Fá nýjan kóða“ á innskráningarsíðunni.",
-      "oldCode": "Eldri kóðar virka ekki lengur."
-    },
-    "event_changed": {
-      "subject": "Breyting á viðburði: {title}",
-      "intro": "Breyting hefur orðið á viðburðinum {title} sem þú skráðir þig á.",
-      "now": "Nú:",
-      "before": "Áður:",
-      "cancel": "Ef þú kemst ekki lengur geturðu afskráð þig á meðan skráning er opin. Nánar um viðburðinn:"
-    },
-    "event_deleted": {
-      "subject": "Viðburði aflýst: {title}",
-      "intro": "Viðburðinum hér fyrir neðan, sem þú skráðir þig á, hefur verið aflýst:",
-      "signups": "Skráning þín hefur verið felld niður og telst ekki lengur með í skráningunum þínum."
-    },
-    "signup_added": {
-      "subject": "Skráning á viðburð: {title}",
-      "intro": "Þér hefur verið bætt á þátttakendalista viðburðarins {title}.",
-      "when": "Hvenær og hvar:",
-      "notRight": "Ef þetta er ekki rétt geturðu afskráð þig á vefnum á meðan skráning er opin, eða haft samband við þann sem sér um viðburðinn. Nánar um viðburðinn:"
-    },
-    "teacher_message": {
-      "subject": "{subject}",
-      "header": "Skilaboð frá {teacher} til þeirra sem eru skráð á viðburðinn {title} ({when}):",
-      "footer": "Ef þú svarar þessum pósti fer svarið til viðburðastjóra. Nánar um viðburðinn:"
     }
   },
   "errors": {
@@ -252,6 +224,8 @@
     "current": "Virkir nemendur: {count}.",
     "brautir": "Brautir: {list}.",
     "noBrautir": "Engar brautir enn.",
+    "withoutCode": "Virkir notendur án kóða: {count}",
+    "codesLink": "Flytja út innskráningarkóða",
     "previewHeading": "Yfirlit yfir breytingar",
     "previewIntro": "Skráin er í lagi: {count} nemendur. Þetta breytist ef þú staðfestir:",
     "added": "Nýir nemendur: {count}",
@@ -405,7 +379,7 @@
       "heading": "Eyða viðburði",
       "blocked": "Ekki er hægt að eyða viðburðinum því mæting hefur verið skráð.",
       "button": "Eyða viðburði",
-      "help": "Skráðir nemendur ({count}) fá tölvupóst og skráningar þeirra eru felldar niður.",
+      "help": "Skráningar nemenda ({count}) falla niður. Vefurinn lætur nemendurna ekki vita, svo láttu þá vita áður en þú eyðir viðburðinum (netföngin eru undir „Netföng“).",
       "confirm": "Já, eyða þessum viðburði"
     },
     "coteachers": {
@@ -419,7 +393,7 @@
     "transfer": {
       "heading": "Færa umsjón",
       "current": "Eigandi núna: {name}",
-      "help": "Aðeins stjórnendur geta fært viðburð til annars virks viðburðastjóra. Nýi eigandinn fær allt sem eigandinn hafði. Fyrri eigandinn missir aðganginn að viðburðinum nema honum sé bætt við sem meðviðburðastjóra. Skráningar og mæting breytast ekki og enginn fær tölvupóst.",
+      "help": "Aðeins stjórnendur geta fært viðburð til annars virks viðburðastjóra. Nýi eigandinn fær allt sem eigandinn hafði. Fyrri eigandinn missir aðganginn að viðburðinum nema honum sé bætt við sem meðviðburðastjóra. Skráningar og mæting breytast ekki.",
       "none": "Enginn annar virkur viðburðastjóri er til.",
       "choose": "Nýr eigandi",
       "button": "Færa umsjón",
@@ -457,7 +431,7 @@
       },
       "links": {
         "attendance": "Skrá Mætingu",
-        "message": "Senda póst",
+        "message": "Ný tilkynning",
         "print": "Prenta lista",
         "emails": "Netföng"
       },
@@ -590,7 +564,7 @@
     "faq": {
       "login": {
         "q": "Hvernig skrái ég mig inn á vefinn?",
-        "a": "Þú færð 6 stafa innskráningarkóða í tölvupóstinn þinn. Til að skrá þig inn notarðu kennitöluna þína og kóðann. Ef þú týnir kóðanum eða hann rennur út geturðu óskað eftir nýjum kóða á innskráningarsíðunni."
+        "a": "Skólinn sendir þér 6 stafa innskráningarkóða á skólanetfangið þitt. Til að skrá þig inn notarðu kennitöluna þína og kóðann. Ef þú finnur ekki kóðann skaltu hafa samband við skólann; netfangið er neðst á síðunni."
       },
       "signup": {
         "q": "Hvernig skrái ég mig á viðburði?",
@@ -629,16 +603,16 @@
       "kennitala": "Kennitala, dulkóðuð. Hún er notuð til að skrá þig inn og til að skrifstofan geti fært fjarvistastig á réttan nemanda.",
       "profile": "Nafn, skólanetfang, braut og áfangar þínir.",
       "signups": "Skráningar þínar á viðburði, hvort merkt var við mætingu og á hvaða áfanga þú setur fjarvistastigin.",
-      "code": "Innskráningarkóðinn þinn, aðeins sem tætigildi sem ekki er hægt að lesa kóðann úr.",
-      "login": "Það sem þarf til innskráningar: hvenær kóði var síðast sendur, fjöldi misheppnaðra tilrauna, tímabundin læsing eftir of margar tilraunir og innskráningarlota þín.",
-      "log": "Skrá yfir breytingar á skráningum, mætingu, áfangavali og viðburðastjóraréttindum: hver breytti og hvenær."
+      "code": "Innskráningarkóðinn þinn, aðeins sem tætigildi sem ekki er hægt að lesa kóðann úr. Þegar kóðinn er búinn til fær stjórnandi hann í skrá með nafni þínu og netfangi, og skólinn sendir þér hann í tölvupósti úr póstkerfi sínu. Vefurinn sjálfur sendir engan tölvupóst.",
+      "login": "Það sem þarf til innskráningar: fjöldi misheppnaðra tilrauna, tímabundin læsing eftir of margar tilraunir og innskráningarlota þín.",
+      "log": "Skrá yfir breytingar á skráningum, mætingu, áfangavali og viðburðastjóraréttindum, og yfir það þegar stjórnandi býr til nýja innskráningarkóða eða ógildir kóða: hver gerði það og hvenær."
     },
     "storedTeachers": "Um kennara og aðra viðburðastjóra eru geymd kennitala (dulkóðuð), nafn og netfang.",
     "storedNoBalance": "Vefurinn geymir ekki fjarvistastöðu þína og sækir engar aðrar upplýsingar um þig.",
     "sourceHeading": "Hvaðan koma upplýsingarnar",
     "source": "Skólinn flytur kennitölu, nafn, netfang, braut og áfanga nemenda inn úr nemendaskrá sinni. Annað verður til þegar þú notar vefinn.",
     "useHeading": "Til hvers eru þær notaðar",
-    "use": "Til þess að þú getir skráð þig á viðburði Sæludaga, að þeir sem sjá um viðburð viti hverjir eru skráðir og geti merkt við mætingu, að hægt sé að senda þér innskráningarkóða og tilkynningar um viðburði sem þú ert á skrá hjá, og að skrifstofa skólans geti fellt niður fjarvistastig fyrir mætingu.",
+    "use": "Til þess að þú getir skráð þig á viðburði Sæludaga, að þeir sem sjá um viðburð viti hverjir eru skráðir og geti merkt við mætingu, að skólinn geti sent þér innskráningarkóðann þinn, og að skrifstofa skólans geti fellt niður fjarvistastig fyrir mætingu.",
     "seesHeading": "Hverjir sjá upplýsingarnar",
     "sees": {
       "self": "Þú sérð þínar eigin skráningar, mætingu og áfangaval.",
@@ -651,9 +625,9 @@
     "seesNoOthers": "Upplýsingarnar eru ekki afhentar öðrum.",
     "keptHeading": "Hve lengi eru þær geymdar",
     "kept": "Öllum upplýsingum um nemendur er eytt eftir Sæludaga, þegar skrifstofan hefur fengið skrána, og í síðasta lagi sjálfkrafa 30 dögum eftir að fresti til að velja áfanga lýkur. Öryggisafrit eru geymd í 7 daga og eyðast eftir það. Reikningar kennara eru geymdir á milli ára.",
-    "keptMessages": "Skilaboð sem þau sem sjá um viðburð senda þátttakendum af vefnum eru geymd og birt þeim sem eru skráðir á viðburðinn, þar til gögnum er eytt.",
+    "keptMessages": "Skilaboð sem þau sem sjá um viðburð birta þátttakendum á vefnum eru geymd og birt þeim sem eru skráðir á viðburðinn, þar til gögnum er eytt.",
     "cookiesHeading": "Vafrakökur",
-    "cookies": "Vefurinn notar eina vafraköku. Hún heldur utan um innskráningu þína og val á tungumáli og útliti, og er fyrst sett þegar þú opnar innskráningarsíðuna eða „Fá nýjan kóða“, eða velur tungumál eða útlit. Vefurinn mælir ekki notkun, rekur ekki ferðir þínar og sækir ekkert efni frá öðrum.",
+    "cookies": "Vefurinn notar eina vafraköku. Hún heldur utan um innskráningu þína og val á tungumáli og útliti, og er fyrst sett þegar þú opnar innskráningarsíðuna eða velur tungumál eða útlit. Vefurinn mælir ekki notkun, rekur ekki ferðir þínar og sækir ekkert efni frá öðrum.",
     "rightsHeading": "Réttur þinn",
     "rights": "Þú átt rétt á að fá að vita hvaða upplýsingar skólinn geymir um þig og að fá rangar upplýsingar leiðréttar. Þú getur líka beðið um að upplýsingum sé eytt eða andmælt notkun þeirra. Hafðu samband við persónuverndarfulltrúa skólans til þess. Ef þú ert yngri en 18 ára geta forsjáraðilar þínir líka haft samband fyrir þína hönd.",
     "complaint": "Ef þér finnst skólinn ekki fara rétt með upplýsingarnar geturðu kvartað til Persónuverndar, {site}.",
@@ -688,21 +662,18 @@
     "box": "Mætti"
   },
   "message": {
-    "recipients": "Viðtakendur: {count} (allir sem eru skráðir á viðburðinn).",
-    "help": "Pósturinn er sendur frá netfangi skólans, en svör berast beint til þín. Efst í honum kemur fram, á íslensku og ensku, frá hverjum hann er og um hvaða viðburð.",
-    "kept": "Pósturinn birtist líka undir „Tilkynningar“ á síðu viðburðarins, hjá þeim sem eru skráðir.",
+    "help": "Tilkynningin birtist undir „Tilkynningar“ á síðu viðburðarins, hjá þeim sem eru skráðir. Enginn tölvupóstur er sendur.",
     "subject": "Efni",
     "body": "Texti",
     "bodyHint": "Skrifaðu á því tungumáli sem þú vilt.",
-    "send": "Senda",
-    "sent": "Pósturinn er kominn í biðröð og fer út á næstu mínútum. Viðtakendur: {count}.",
+    "send": "Birta tilkynningu",
+    "sent": "Tilkynningin er komin á síðu viðburðarins.",
     "errors": {
       "required": "Fylltu út þennan reit.",
       "subjectLong": "Efnið má vera að hámarki 150 stafir.",
       "bodyLong": "Textinn má vera að hámarki 5.000 stafir.",
       "characters": "Textinn inniheldur ógild tákn.",
-      "noRecipients": "Enginn er skráður á viðburðinn, svo enginn myndi fá póstinn.",
-      "cooldown": "Aðeins má senda einn póst á hvern viðburð á 5 mínútna fresti. Reyndu aftur eftir {minutes} mín."
+      "cooldown": "Aðeins má birta eina tilkynningu á hvern viðburð á 5 mínútna fresti. Reyndu aftur eftir {minutes} mín."
     }
   },
   "points": {
@@ -750,8 +721,7 @@
       "students": "Nemendum, áfangalistum þeirra og innskráningarkóðum",
       "signups": "Skráningum á viðburði, mætingu og vali á áfanga",
       "sessions": "Innskráningum nemenda",
-      "emails": "Tölvupóstum sem bíða þess að vera sendir nemendum",
-      "messages": "Skilaboðum sem send hafa verið þátttakendum viðburða og birtast undir „Tilkynningar“",
+      "messages": "Skilaboðum sem birt hafa verið þátttakendum viðburða undir „Tilkynningar“",
       "audit": "Aðgerðaskránni"
     },
     "eventsHeading": "Viðburðir",
@@ -778,18 +748,18 @@
     }
   },
   "auditLog": {
-    "intro": "Hér sést hver breytti skráningum, mætingu, vali á áfanga og réttindum viðburðastjóra, og hvenær. Nýjustu færslurnar eru efst.",
+    "intro": "Hér sést hver breytti skráningum, mætingu, vali á áfanga og réttindum viðburðastjóra, hver bjó til kóðaskrá eða ógilti kóða, og hvenær. Nýjustu færslurnar eru efst.",
     "filterHeading": "Sía færslur",
     "filterEvent": "Viðburður",
     "allEvents": "Allir viðburðir",
-    "filterStudent": "Nafn nemanda",
+    "filterStudent": "Nafn notanda",
     "apply": "Sía",
     "clear": "Hreinsa síu",
     "when": "Hvenær",
     "who": "Hver",
     "what": "Hvað",
     "event": "Viðburður",
-    "student": "Nemandi",
+    "student": "Notandi",
     "none": "Engar færslur eru í skránni.",
     "noMatches": "Engar færslur passa við síuna.",
     "showing": "Færslur {from}–{to} af {total}",
@@ -799,6 +769,11 @@
     "deletedEvent": "Viðburður nr. {id} (eytt)",
     "course": "Áfangi: {course}",
     "ownership": "Viðburðir sem viðkomandi átti þá: {owned}. Viðburðir sem meðviðburðastjóri: {coteaching}.",
+    "codeCount": "Fjöldi kóða: {count}",
+    "scope": {
+      "without-code": "Notendur án kóða",
+      "all-students": "Allir nemendur"
+    },
     "actions": {
       "signup": {
         "create": "Skráning á viðburð",
@@ -815,6 +790,12 @@
       "event-manager": {
         "grant": "Viðburðastjóraréttindi veitt",
         "revoke": "Viðburðastjóraréttindi tekin"
+      },
+      "code-file": {
+        "make": "Kóðaskrá búin til"
+      },
+      "code": {
+        "invalidate": "Kóði ógiltur"
       }
     },
     "by": {

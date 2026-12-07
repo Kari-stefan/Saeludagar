@@ -3,16 +3,16 @@
 A website for the school's Sæludagar: the few days in the school year when attendance is optional and the school runs events (viðburðir).
 
 - **Students** log in with their kennitala and a personal code, sign up for up to 4 events, and after attending choose which of their courses gets 4 absence points (fjarvistarstig) removed.
-- **Teachers** create events, manage participant lists, email participants and mark attendance.
+- **Teachers** create events, manage participant lists, post messages to participants and mark attendance.
 - **An admin** imports student data, sets the dates, and exports a file for the school office to enter into Inna.
 
 The site is bilingual (Icelandic and English) and will run at saeludagar.is.
 
 ## Status
 
-Milestones 1 to 10 are built. Milestone 11, the school's inbox, is not started: it waits for the school to give the site access to a mailbox (open question 26 in AGENT_START.md). Milestones 1 to 6 gave the project scaffold and data model; login, accounts and email; the admin settings, student CSV import and sending codes to every student; events (drafts, preview, publishing, images, co-teachers, and the public front page with the braut filter); student sign-up and cancelling within the sign-up window; and the teacher tools (participants, copying emails, messages, the attendance checklist and the printable list). Milestone M5b, added from the project owner's design brief, gave the site the school's logo and red-and-white colours, light and dark mode, a phone menu, search and sorting on the front page, and an Upplýsingar page. Milestone M6b, from the owner's improvements brief, made the front page the one place to work: sign-up on the event cards, every filter and order, a "2/4" counter and a limit of 2 sign-ups a day, and the "Nýr viðburður" dialog. Milestone M6c, from the owner's wireframes brief, rebuilt the event page (up to 5 images with arrows, who runs the event, and "Hópur" for those who manage it) and added the "Fjarvistastig" page, where students give the 4 points of each attendance to one of their courses. Milestone 7 added the office export, a CSV file for the school office with one row per attendance, and the audit log page. Milestone 8 added the purge of all student data (by an admin, or by the site itself 30 days after the course-choice deadline), the nightly backup with 7-day rotation, the 1,000-student load test, an accessibility and browser pass, and the [deployment guide](#deployment) below. Milestone 9 fixed the findings of an external audit of 23 November 2026: a privacy notice page with the school's contact addresses, event images stored without their metadata (such as the GPS position of a phone photo), no session for a guest who only opens a page, login codes that no message or bulk send can delay, an email to a student who is added to an event by hand, a column in the office export that shows whether a teacher or a student marked the attendance, moving an event to another event manager, and a number of smaller fixes. It also added a check that runs the tests and the package audit on every pull request. Milestone 10, from the redesign brief of 30 November 2026, rebuilt the look of the site and added to it: the header with a larger logo; a footer like the school's own, with the contact address; event cards with a short description ("Stutt lýsing") and the date, time and place on separate lines; a search that follows what is typed; the Sæludagar days written as ranges; an event page with the facts inside "Lýsing", "Tilkynningar" (the messages sent to the event's participants) and image arrows that go round; "Upplýsingar" with the dates and seven questions and answers; "Stjórnendasvæði" as a grid of cards; and an event management page where "Breyta" opens the event in a dialog. An event with brautir is now only for students of those brautir. Until the school's mail server details arrive, emails are printed in the terminal unless SMTP is set up.
+Milestones 1 to 10 and 12 are built. Milestone 11, the school's inbox, is not started: it waits for the school to give the site access to a mailbox (open question 26 in AGENT_START.md). Milestones 1 to 6 gave the project scaffold and data model; login, accounts and email; the admin settings, student CSV import and sending codes to every student; events (drafts, preview, publishing, images, co-teachers, and the public front page with the braut filter); student sign-up and cancelling within the sign-up window; and the teacher tools (participants, copying emails, messages, the attendance checklist and the printable list). Milestone M5b, added from the project owner's design brief, gave the site the school's logo and red-and-white colours, light and dark mode, a phone menu, search and sorting on the front page, and an Upplýsingar page. Milestone M6b, from the owner's improvements brief, made the front page the one place to work: sign-up on the event cards, every filter and order, a "2/4" counter and a limit of 2 sign-ups a day, and the "Nýr viðburður" dialog. Milestone M6c, from the owner's wireframes brief, rebuilt the event page (up to 5 images with arrows, who runs the event, and "Hópur" for those who manage it) and added the "Fjarvistastig" page, where students give the 4 points of each attendance to one of their courses. Milestone 7 added the office export, a CSV file for the school office with one row per attendance, and the audit log page. Milestone 8 added the purge of all student data (by an admin, or by the site itself 30 days after the course-choice deadline), the nightly backup with 7-day rotation, the 1,000-student load test, an accessibility and browser pass, and the [deployment guide](#deployment) below. Milestone 9 fixed the findings of an external audit of 23 November 2026: a privacy notice page with the school's contact addresses, event images stored without their metadata (such as the GPS position of a phone photo), no session for a guest who only opens a page, login codes that no message or bulk send can delay, an email to a student who is added to an event by hand, a column in the office export that shows whether a teacher or a student marked the attendance, moving an event to another event manager, and a number of smaller fixes. It also added a check that runs the tests and the package audit on every pull request. Milestone 10, from the redesign brief of 30 November 2026, rebuilt the look of the site and added to it: the header with a larger logo; a footer like the school's own, with the contact address; event cards with a short description ("Stutt lýsing") and the date, time and place on separate lines; a search that follows what is typed; the Sæludagar days written as ranges; an event page with the facts inside "Lýsing", "Tilkynningar" (the messages sent to the event's participants) and image arrows that go round; "Upplýsingar" with the dates and seven questions and answers; "Stjórnendasvæði" as a grid of cards; and an event management page where "Breyta" opens the event in a dialog. An event with brautir is now only for students of those brautir. Milestone 12, from the project owner's decisions of 4 December 2026, took all email out of the site, because the school could not give it a way to send mail. Login codes now leave the site only in a code file that an admin downloads from "Innskráningarkóðar" and that the school mails out from its own mail system. The file has two scopes, "Notendur án kóða" and "Allir nemendur"; an admin can also invalidate one user's code ("Ógilda kóða"); and a code never starts with 0, so that a spreadsheet keeps all six digits. "Senda kóða", "Fá nýjan kóða", the notices for a changed event, a deleted event and a student added by hand, and the `nodemailer` package are removed, and so are the SMTP settings. A message from a teacher is only posted under "Tilkynningar". The database is at schema version 6.
 
-Apart from milestone 11, what is left before launch is not new code: the checks in Firefox and Safari listed under [Accessibility and browser checks](#accessibility-and-browser-checks), the project owner's approval, the data protection officer's review of the privacy notice, the school's two contact addresses (`CONTACT_EMAIL` and `PRIVACY_EMAIL`), a copy of the backups and of the keys outside the server, the answers to the open questions in section 15 of AGENT_START.md (the mail server, the server and the domain among them), and the deployment itself. Target: finished and approved by 1 February 2027, for Sæludagar in March 2027.
+Apart from milestone 11, what is left before launch is not new code: the checks in Firefox and Safari listed under [Accessibility and browser checks](#accessibility-and-browser-checks), the project owner's approval, the data protection officer's review of the privacy notice and of the code file (open question 11), the school's two contact addresses (`CONTACT_EMAIL` and `PRIVACY_EMAIL`), a copy of the backups and of the keys outside the server, the answers to the open questions in section 15 of AGENT_START.md (the server and the domain among them; no mail server details are needed any more, because the site sends no email), the school management's approval of the email text for the codes (open question 20), and the deployment itself. Target: finished and approved by 1 February 2027, for Sæludagar in March 2027.
 
 ## Documentation
 
@@ -30,7 +30,7 @@ Apart from milestone 11, what is left before launch is not new code: the checks 
 | [docs/redesign-requirements.md](docs/redesign-requirements.md) | The redesign and feature brief of 30 November 2026, built in milestone M10; its section 8, the inbox, is milestone M11 (reference only) |
 | [CLAUDE.md](CLAUDE.md) | The rules for working in this repository, loaded automatically by Claude Code: the hard rules, the commands and the definition of done |
 
-Where the original notes and AGENT_START.md disagree, AGENT_START.md wins. Unresolved items, such as SMTP access and the server details, are listed in section 15 of AGENT_START.md.
+Where the original notes and AGENT_START.md disagree, AGENT_START.md wins. Unresolved items, such as the server details, are listed in section 15 of AGENT_START.md.
 
 ## Tech stack
 
@@ -95,7 +95,7 @@ On 30 November 2026, in Chromium (through Playwright), driven by scripts against
 
 - **Student:** log in; search, "Sía", "Raða", clearing a choice and "Hreinsa allt"; "Skrá" and "Afskrá" on a card and on the event page; stepping through an event's images; "Fjarvistastig" give and take back; ÍS/EN and light/dark; the mobile menu at 360 px (opens with Enter, focus stays inside, Escape closes it and returns focus); log out. Result: every step works.
 - **Teacher:** the "Nýr viðburður" dialog (focus on the first field and inside the dialog, Escape returns focus to the button, a server error focuses the field); save a draft, preview, publish; add and remove a student; add and remove a co-teacher; edit with an error and then save; attendance with Space; the message form; the printable list. Result: every step works.
-- **Admin:** add a day; times with an error and then saved; import the example CSV (upload, summary, confirm) and a bad file; send codes; create an event manager with an error and then correctly; all events; the export page; the audit log's filter and paging; the purge page (a wrong word gives an error that takes focus and is linked to the field, then the right word deletes the data). Result: every step works.
+- **Admin:** add a day; times with an error and then saved; import the example CSV (upload, summary, confirm) and a bad file; make a code file and invalidate a code; create an event manager with an error and then correctly; all events; the export page; the audit log's filter and paging; the purge page (a wrong word gives an error that takes focus and is linked to the field, then the right word deletes the data). Result: every step works.
 - The scripts also print a few FAIL lines. They are not faults in the site: the date and time fields show no focus ring on their date-picker parts (listed below), and the rest are expected 400 and 401 answers or checks in the script that were wrong and were verified by hand.
 
 ### Fixed in this pass
@@ -156,7 +156,7 @@ Run the commands as a user who may use `sudo`. Values in `<angle brackets>` are 
 
 ### 1. How it fits together
 
-- **One Node process** runs the site, the email sender and the scheduled jobs (including the automatic purge). It listens on port 3000.
+- **One Node process** runs the site and the scheduled jobs (including the automatic purge). It listens on port 3000.
 - **nginx** takes requests on ports 80 and 443, handles HTTPS and passes them to port 3000.
 - **systemd** starts the site at boot and restarts it if it stops. It also runs the nightly backup.
 - **Run exactly one copy of the site.** SQLite is written by one process. Do not start a second instance or use a cluster mode.
@@ -234,27 +234,19 @@ TRUST_PROXY=1
 SESSION_SECRET=<the first printed value>
 KENNITALA_ENC_KEY=<the second printed value>
 KENNITALA_HMAC_KEY=<the third printed value>
-SMTP_HOST=<from the kerfisstjóri>
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=<from the kerfisstjóri>
-SMTP_PASS=<from the kerfisstjóri>
-MAIL_FROM=<the noreply address, from the kerfisstjóri>
-SMTP_MAX_PER_MINUTE=30
 ```
 
-Leave `DATABASE_PATH`, `UPLOAD_DIR` and `BACKUP_DIR` as they are in `.env.example`: this guide, the unit files and the backup all assume the three folders inside `/opt/saeludagar`. Leave `NEW_CODE_LIMIT` empty.
+Leave `DATABASE_PATH`, `UPLOAD_DIR` and `BACKUP_DIR` as they are in `.env.example`: this guide, the unit files and the backup all assume the three folders inside `/opt/saeludagar`.
 
 What the important ones mean:
 
 - **`TRUST_PROXY=1`** goes with nginx. The session cookie is marked Secure in production, so the site must know that a request came in over HTTPS even though nginx passes it on over plain HTTP. nginx tells it with the `X-Forwarded-Proto` header, and `TRUST_PROXY=1` makes the site believe that header. Never set it without a proxy that sets the header.
 - **`CONTACT_EMAIL` and `PRIVACY_EMAIL`** are both shown on the privacy page, and `CONTACT_EMAIL` also in the footer of every page. The site refuses to start in production without both.
 - **`HOST`** is not in the list above on purpose. Left empty, the site listens only on `127.0.0.1` in production, which is what nginx needs. Do not set it unless you know why.
-- **The SMTP values** come from the school's kerfisstjóri (open question 4). `SMTP_MAX_PER_MINUTE` must not be above the school's mail limit.
-- **Without SMTP, nobody gets a login code.** In production the site never prints emails in the terminal. With `SMTP_HOST` empty, emails stay queued and are not sent. Set the SMTP values before you send codes to students.
+- **The site sends no email.** There are no mail settings. Login codes reach people in a code file that an admin downloads and the school mails out itself (section 12).
 - **Keep a copy of the three secrets** somewhere other than this server and its backups, for example in the school's password manager. Where that copy goes is not decided (open question 8). Never put them in the repository or in an email.
 
-[docs/run.md](docs/run.md), section 12, explains every variable, including `BASE_URL`, the SMTP port and `SMTP_SECURE` pairing, what losing the kennitala keys means and what `NEW_CODE_LIMIT` does.
+[docs/run.md](docs/run.md), section 12, explains every variable, including `BASE_URL` and what losing the kennitala keys means.
 
 ### 4. Install and set up the site
 
@@ -271,7 +263,7 @@ sudo -H -u saeludagar npm run create-admin -- --name "<full name>" --email "<nam
 - `-H` makes `sudo` use the service user's home folder, so npm keeps its cache there and not in yours.
 - `npm ci` installs the exact versions in `package-lock.json`, including Sass. The CSS is not in git, so `npm run build:css` is needed on the server, and again after every update.
 - `npm run migrate` creates the database in `data/`.
-- `create-admin` prints the admin's login code **once**. Write it down before you clear the screen. If it is lost, use **Fá nýjan kóða** on the login page once the SMTP values work.
+- `create-admin` prints the admin's login code **once**. Write it down before you clear the screen. If it is lost, another admin must invalidate it (**Ógilda kóða** on **Innskráningarkóðar**) and make a code file (section 12; open question 27 in AGENT_START.md asks whether there should also be a command on the server). So keep at least two admin accounts: an admin who loses their code with no other admin has no way back in.
 - The kennitala is typed into the command, so it can end up in the shell history. Before you log out, run `history -c` so it is not saved.
 
 ### 5. Run the site with systemd
@@ -291,7 +283,7 @@ WorkingDirectory=/opt/saeludagar
 ExecStart=/usr/local/bin/node --env-file=.env src/server.js
 Restart=on-failure
 RestartSec=5
-# The app waits up to 5 seconds for open requests and for an email being sent.
+# The app waits up to 5 seconds for open requests.
 TimeoutStopSec=10
 NoNewPrivileges=true
 PrivateTmp=true
@@ -499,14 +491,50 @@ For whoever maintains the site (open question 7). Each step is a page under **St
 
 1. **Dates.** **Dagsetningar og frestir**: add the Sæludagar days, and set when sign-up opens and closes and the course-choice deadline.
 2. **Import the student list.** **Innflutningur nemenda**: upload the CSV from the school office, read the summary and confirm. Import again whenever the office sends a newer file.
-3. **Create the event managers.** **Viðburðastjórar**: add the teachers (their codes are emailed) and make students event managers where needed. Teachers can then create their events.
-4. **Send the codes.** **Senda kóða**, before sign-up opens: every active student gets a new code by email. Watch the progress on the page. It needs working SMTP settings.
+3. **Create the event managers.** **Viðburðastjórar**: add the teachers and make students event managers where needed. Teachers can then create their events.
+4. **Make the code file and send the codes.** **Innskráningarkóðar**, before sign-up opens: choose **Notendur án kóða** and press **Flytja út innskráningarkóða**. Download the file within 10 minutes: it is the only copy of the codes, because the site keeps only hashes, so if it is lost you must make new codes. Send the codes from the school's own mail system ([below](#sending-the-codes)), then delete the file from your computer. After a later import, or after creating a teacher, make a **Notendur án kóða** file again: it holds only the accounts that have no code, and nobody else's code changes. When someone has lost their code, never got it, or someone else has learned it, press **Ógilda kóða** on their name, then make a new **Notendur án kóða** file. **Allir nemendur** gives every student a new code and makes the ones already sent stop working, so use it only when every student should get a new email.
 5. **During sign-up and Sæludagar.** **Allir viðburðir** lets you manage any event. Teachers take attendance on their phones.
 6. **Export for the office.** **Útflutningur fyrir skrifstofu**, after the course-choice deadline: download the file and give it to the office, which enters the absence points into Inna. Download it again if anything changed.
 7. **Purge.** **Hreinsun gagna** deletes all student data. If nobody purges it, the site does it by itself 30 days after the course-choice deadline. Events become drafts, ready for next year. Copies of the data stay in the backups for up to 7 more days.
 8. **When needed.** **Aðgerðaskrá** shows who changed what; **Viðburðastjórar** deactivates or reactivates teachers.
 
 Regular checks: `systemctl status saeludagar`, that a new folder appears in `backups/` every night, that `sudo certbot renew --dry-run` still works, and that the disk is not full (`df -h`). Run `sudo apt update && sudo apt upgrade` now and then. To move to a newer Node.js 24 release, repeat the Node.js commands of section 2 and run `sudo systemctl restart saeludagar`.
+
+#### Sending the codes
+
+The site sends no email (BR-74). Its part ends with the code file: a CSV with the columns `nafn`, `netfang` and `kodi` (name, school email address, code), no kennitala. How the school sends each student their code, once a term, from its own mail system, is the school's choice; the kerfisstjóri knows the school's setup and which mailbox to send from.
+
+One example, not tested instructions: a mail merge in Word. Open the CSV in Excel and save it as a workbook (`.xlsx`). In Word, start a mail merge for email, choose that workbook as the recipient list, and put the merge fields `nafn` and `kodi` in the text. Use `netfang` as the address field. Preview a few messages, send, and then delete the CSV, the workbook and any sent copies that hold the codes.
+
+A text to start from, for school management to approve (open question 20). «nafn» and «kodi» are the merge fields.
+
+Subject: Kóðinn þinn fyrir Sæludaga / Your Sæludagar code
+
+```
+Halló «nafn»,
+
+Á Sæludagavefnum skráir þú þig á viðburði á Sæludögum. Eftir að þú mætir velur þú áfanga sem fær fjarvistastig felld niður. Kóðinn þinn er:
+
+    «kodi»
+
+Skráðu þig inn með kennitölunni þinni og kóðanum á:
+saeludagar.is
+
+Geymdu kóðann. Ef þú týnir honum skaltu hafa samband við skólann. Ef þú hefur fengið kóða áður virkar hann ekki lengur.
+
+----------------------------------------
+
+Hello «nafn»,
+
+On the Sæludagar website you sign up for events during Sæludagar. After attending, you choose a course to have absence points removed. Your code is:
+
+    «kodi»
+
+Log in with your kennitala and the code at:
+saeludagar.is
+
+Keep the code. If you lose it, contact the school. If you were sent a code before, it no longer works.
+```
 
 ### 13. The load test
 
@@ -534,4 +562,4 @@ The numbers vary from run to run on a shared cloud machine; the table shows the 
 
 ## Data protection
 
-The site handles students' kennitölur, names and emails, and many students are under 18. The rules that follow from that are in [CLAUDE.md](CLAUDE.md) under Hard rules, Privacy, and they apply to people as well as to Claude Code.
+The site handles students' kennitölur, names and emails, and many students are under 18. The site sends no email, but the code file holds every listed person's plain login code next to their name and email address. It lives on the admin's computer and in the school's mail system, so delete it once the codes are sent (BR-75, section 12), and show it to the school's data protection officer with the rest of the site (open question 11 in AGENT_START.md). The rules that follow from that are in [CLAUDE.md](CLAUDE.md) under Hard rules, Privacy, and they apply to people as well as to Claude Code.

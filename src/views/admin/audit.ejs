@@ -1,5 +1,6 @@
 <%#
-  BR-56: the audit log, newest first, 100 entries a page. The filter is a plain GET form, so the
+  BR-56: the audit log (changes to sign-ups, attendance, course choices and Event Manager roles, code
+  files made and codes invalidated), newest first, 100 entries a page. The filter is a plain GET form, so the
   address holds it and the page links keep it. Names and titles come from the database and are
   always escaped; no kennitala is ever read for this page.
 -%>
@@ -31,6 +32,10 @@
     if (typeof details.course === 'string' && details.course !== '') lines.push(t('auditLog.course', { course: details.course }));
     if (entry.action === 'event-manager.revoke' && Number.isFinite(details.owned) && Number.isFinite(details.coteaching)) {
       lines.push(t('auditLog.ownership', { owned: details.owned, coteaching: details.coteaching }));
+    }
+    if (entry.action === 'code-file.make') {
+      if (['without-code', 'all-students'].includes(details.scope)) lines.push(t(`auditLog.scope.${details.scope}`));
+      if (Number.isFinite(details.count)) lines.push(t('auditLog.codeCount', { count: details.count }));
     }
     return lines;
   };

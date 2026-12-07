@@ -542,7 +542,7 @@ describe('event images without metadata (BR-71)', () => {
 });
 
 describe('editing and deleting (BR-28 to BR-30)', () => {
-  beforeEach(() => site.db.exec('DELETE FROM events; DELETE FROM email_outbox; DELETE FROM audit_log'));
+  beforeEach(() => site.db.exec('DELETE FROM events; DELETE FROM audit_log'));
 
   test('BR-28: a published event can be edited, but the maximum cannot go below the sign-ups', async () => {
     const id = await create(as.owner, { capacity: '5' });
@@ -555,7 +555,6 @@ describe('editing and deleting (BR-28 to BR-30)', () => {
     const ok = await as.owner.postForm(`/teacher/events/${id}/edit`, fields({ capacity: '2', title_is: 'Breytt heiti' }));
     assert.equal(ok.location, `/teacher/events/${id}`);
     assert.deepEqual([eventRow(id).capacity, eventRow(id).title_is, eventRow(id).status], [2, 'Breytt heiti', 'published']);
-    assert.equal(site.db.prepare('SELECT COUNT(*) FROM email_outbox').pluck().get(), 0, 'a new title emails nobody');
   });
 
   test('BR-28, BR-21: the save checks the sign-ups and the day again, in case they changed while the form was read', async () => {
@@ -576,32 +575,31 @@ describe('editing and deleting (BR-28 to BR-30)', () => {
     assert.equal(site.db.prepare("SELECT COUNT(*) FROM events WHERE event_date = '2027-03-20'").pluck().get(), 0);
   });
 
-  test('BR-28: changing the date, times or location emails every student signed up', async () => {
+  test('BR-28, BR-74: changing the date or location keeps the sign-ups, sends nothing, and the event page shows the new day', async () => {
     const id = await create(as.owner, { title_en: 'Hike' });
     await publish(id);
     register(id, people.student.id);
     register(id, people.student2.id);
-    await as.owner.postForm(`/teacher/events/${id}/edit`, fields({ title_en: 'Hike', event_date: '2027-03-12', location: 'Fjallið' }));
-    const queued = site.db.prepare('SELECT kind, priority, user_id FROM email_outbox ORDER BY user_id').all();
-    assert.deepEqual(queued, [
-      { kind: 'event_changed', priority: 1, user_id: people.student.id },
-      { kind: 'event_changed', priority: 1, user_id: people.student2.id },
-    ]);
-    const [email] = await site.sendEmails();
-    assert.equal(email.subject, 'Breyting á viðburði: Gönguferð / Event changed: Hike');
-    const is = email.text.indexOf('Breyting hefur orðið á viðburðinum Gönguferð sem þú skráðir þig á.');
-    const en = email.text.indexOf('The event Hike that you signed up for has changed.');
-    assert.ok(is >= 0 && en > is, 'Icelandic first, then English (BR-52)');
-    assert.match(email.text, /Nú:\n {2}12\. mars 2027, kl\. 10:00–12:00\n {2}Fjallið\n\nÁður:\n {2}11\. mars 2027, kl\. 10:00–12:00\n {2}Íþróttahús/);
-    assert.match(email.text, /Now:\n {2}12 March 2027, 10:00–12:00/);
-    assert.match(email.text, new RegExp(`/events/${id}$`, 'm'));
+    const signups = () => site.db.prepare('SELECT student_id FROM registrations WHERE event_id = ? ORDER BY student_id').pluck().all(id);
+    const before = signups();
+    const res = await as.owner.postForm(`/teacher/events/${id}/edit`, fields({ title_en: 'Hike', event_date: '2027-03-12', location: 'Fjallið' }));
+    assert.equal(res.location, `/teacher/events/${id}`);
+    assert.deepEqual(signups(), before, 'nobody is signed off');
+    assert.equal(site.db.prepare("SELECT COUNT(*) FROM sqlite_master WHERE name = 'email_outbox'").pluck().get(), 0, 'there is no outbox to put an email in');
+    const page = (await as.student.get(`/events/${id}`)).html;
+    assert.match(page, /12\. mars 2027/);
+    assert.match(page, /Fjallið/);
+    assert.doesNotMatch(page, /11\. mars 2027/);
   });
 
-  test('BR-29: the owner deletes an event after confirming; students get an email and their sign-ups go', async () => {
+  test('BR-29, BR-74: the owner deletes an event after confirming; the confirmation says the site does not tell the students, and their sign-ups go', async () => {
     const id = await create(as.owner, {}, [{ bytes: PNG }, { bytes: JPG }]);
     await publish(id);
     register(id, people.student.id);
     const images = imagesOf(id);
+    const manage = (await as.owner.get(`/teacher/events/${id}`)).html;
+    assert.match(manage, /<p>Skráningar nemenda \(1\) falla niður\. Vefurinn lætur nemendurna ekki vita, svo láttu þá vita áður en þú eyðir viðburðinum \(netföngin eru undir „Netföng“\)\.<\/p>/);
+    assert.doesNotMatch(manage, /fá tölvupóst/);
 
     const unconfirmed = await as.owner.post(`/teacher/events/${id}`, { action: 'delete' });
     assert.equal(unconfirmed.location, `/teacher/events/${id}`);
@@ -618,9 +616,6 @@ describe('editing and deleting (BR-28 to BR-30)', () => {
     assert.deepEqual(site.db.prepare('SELECT actor_id, action, event_id, student_id FROM audit_log').all(), [
       { actor_id: people.owner.id, action: 'signup.delete', event_id: id, student_id: people.student.id },
     ]);
-    const [email] = await site.sendEmails();
-    assert.equal(email.subject, 'Viðburði aflýst: Gönguferð / Event cancelled: Gönguferð');
-    assert.match(email.text, /hefur verið aflýst:\n\n {2}Gönguferð\n {2}11\. mars 2027, kl\. 10:00–12:00/);
   });
 
   test('BR-29: deleting an event that is already gone does not throw and returns no images', async () => {
@@ -628,10 +623,8 @@ describe('editing and deleting (BR-28 to BR-30)', () => {
     const event = getEvent(site.db, id);
     register(id, people.student.id);
     assert.deepEqual(deleteEvent(site.db, event, people.owner.id).images, []);
-    const emails = site.db.prepare('SELECT COUNT(*) FROM email_outbox').pluck().get();
     const audits = site.db.prepare('SELECT COUNT(*) FROM audit_log').pluck().get();
     assert.deepEqual(deleteEvent(site.db, event, people.owner.id), { images: [] });
-    assert.equal(site.db.prepare('SELECT COUNT(*) FROM email_outbox').pluck().get(), emails);
     assert.equal(site.db.prepare('SELECT COUNT(*) FROM audit_log').pluck().get(), audits);
   });
 
@@ -663,7 +656,7 @@ describe('editing and deleting (BR-28 to BR-30)', () => {
 });
 
 describe('"Breyta" in the dialog on the management page (§6, BR-28)', () => {
-  beforeEach(() => site.db.exec('DELETE FROM events; DELETE FROM email_outbox'));
+  beforeEach(() => site.db.exec('DELETE FROM events'));
 
   // Saves the way public/js/event-dialog.js does: multipart, the token in a field and a header, asking for JSON.
   async function saveFromDialog(browser, id, values, { files = [], token } = {}) {
@@ -753,8 +746,8 @@ describe('"Breyta" in the dialog on the management page (§6, BR-28)', () => {
     assert.equal(files[0], keptFile);
     assert.match(files[1], /\.webp$/);
     assert.ok(!uploads().includes(removedFile), 'the removed image file is deleted');
-    // BR-28: a new location queues the change email to everyone signed up.
-    assert.deepEqual(site.db.prepare('SELECT kind, user_id FROM email_outbox').all(), [{ kind: 'event_changed', user_id: people.student2.id }]);
+    // BR-28: a new location keeps the sign-up.
+    assert.deepEqual(site.db.prepare('SELECT student_id FROM registrations WHERE event_id = ?').pluck().all(id), [people.student2.id]);
 
     const page = (await as.owner.get(`/teacher/events/${id}`)).html;
     assert.match(page, /Breytingarnar voru vistaðar\./);
@@ -778,7 +771,6 @@ describe('"Breyta" in the dialog on the management page (§6, BR-28)', () => {
     assert.match(res.body.errors.capacity, /Hámarkið má ekki vera lægra en fjöldi skráðra/);
     assert.deepEqual(eventRow(id), before, 'nothing changed');
     assert.equal(uploads().length, files, 'no image was saved');
-    assert.equal(site.db.prepare('SELECT COUNT(*) FROM email_outbox').pluck().get(), 0);
   });
 
   test('§9 items 3 and 8: the dialog\'s save needs the CSRF token and the right to edit the event', async () => {
@@ -865,7 +857,6 @@ describe('co-teachers and who manages what (§3, §6, §8)', () => {
 });
 
 describe('moving an event to another event manager (BR-72)', () => {
-  beforeEach(() => site.db.exec('DELETE FROM email_outbox'));
   // Each test makes its own accounts and event, so it passes alone.
   let n = 0;
   async function setup() {
@@ -889,7 +880,6 @@ describe('moving an event to another event manager (BR-72)', () => {
     assert.equal(eventRow(id).owner_id, target.id);
     assert.deepEqual({ ...eventRow(id), owner_id: owner.id, registrations: site.db.prepare('SELECT * FROM registrations WHERE event_id = ?').all(id) },
       before, 'nothing else about the event or its sign-ups changes');
-    assert.equal(site.db.prepare('SELECT COUNT(*) FROM email_outbox').pluck().get(), 0, 'nobody is emailed');
 
     const page = (await as.student.get(`/events/${id}`)).html;
     assert.match(page, new RegExp(`Nýr Eigandi ${n}`));

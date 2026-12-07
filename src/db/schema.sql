@@ -1,4 +1,4 @@
--- Schema version 5 (docs/AGENT_START.md §7). Applied by src/db/migrate.js.
+-- Schema version 6 (docs/AGENT_START.md §7). Applied by src/db/migrate.js.
 -- Timestamps are ISO-8601 UTC text; event dates are 'YYYY-MM-DD' and times 'HH:MM'.
 
 -- Exactly one row (id = 1).
@@ -28,8 +28,7 @@ CREATE TABLE users (
   email              TEXT    NOT NULL,
   braut              TEXT,                        -- students only; may be NULL
   active             INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
-  code_hash          TEXT,                        -- scrypt hash; NULL = no code yet
-  code_requested_at  TEXT,                        -- last new-code request/queue time (BR-08 limit)
+  code_hash          TEXT,                        -- scrypt hash; NULL = no code (BR-75, BR-76)
   failed_logins      INTEGER NOT NULL DEFAULT 0,  -- BR-05
   locked_until       TEXT,
   created_at         TEXT    NOT NULL,
@@ -91,14 +90,14 @@ CREATE TABLE event_images (
 );
 CREATE INDEX event_images_event ON event_images(event_id, position);
 
--- Every message sent to an event's participants (BR-50), kept to show as "Tilkynningar" (BR-73).
+-- Every message posted to an event's participants (BR-50), shown as "Tilkynningar" (BR-73).
 -- The sender is not stored. The purge deletes every row (BR-55).
 CREATE TABLE event_messages (
   id        INTEGER PRIMARY KEY,
   event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
   subject   TEXT    NOT NULL,
   body      TEXT    NOT NULL,                     -- plain text; line breaks allowed, no HTML
-  sent_at   TEXT    NOT NULL                      -- ISO UTC, when the message was queued
+  sent_at   TEXT    NOT NULL                      -- ISO UTC, when the message was posted
 );
 CREATE INDEX event_messages_event ON event_messages(event_id, sent_at);
 
@@ -130,28 +129,13 @@ CREATE TABLE sessions (
 CREATE INDEX sessions_expires ON sessions(expires_at);
 CREATE INDEX sessions_user ON sessions(user_id);
 
--- Every email goes through this queue (BR-53). Rows are deleted once sent.
-CREATE TABLE email_outbox (
-  id           INTEGER PRIMARY KEY,
-  kind         TEXT    NOT NULL CHECK (kind IN
-                 ('student_code','new_code','teacher_code','teacher_message','event_changed','event_deleted','signup_added')),
-  priority     INTEGER NOT NULL DEFAULT 0,   -- 0 = login codes a person asked for; 1 = messages and notices; 2 = bulk (student_code) (BR-53)
-  user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,  -- recipient
-  payload      TEXT,                         -- JSON; never contains a login code
-  created_at   TEXT    NOT NULL,
-  attempts     INTEGER NOT NULL DEFAULT 0,
-  last_error   TEXT,
-  next_try_at  TEXT
-);
-CREATE INDEX email_outbox_due ON email_outbox(priority, next_try_at);
-
 CREATE TABLE audit_log (
   id          INTEGER PRIMARY KEY,
   at          TEXT    NOT NULL,
   actor_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
-  action      TEXT    NOT NULL,   -- 'signup.create','signup.delete','attendance.set','attendance.unset','choice.set','choice.clear','event-manager.grant','event-manager.revoke'
+  action      TEXT    NOT NULL,   -- 'signup.create','signup.delete','attendance.set','attendance.unset','choice.set','choice.clear','event-manager.grant','event-manager.revoke','code-file.make','code.invalidate'
   event_id    INTEGER,            -- no FK, so entries survive event deletion until the purge
-  student_id  INTEGER,
+  student_id  INTEGER,            -- the user the entry is about; for 'code.invalidate' it can be a teacher
   details     TEXT                -- JSON
 );
 CREATE INDEX audit_at ON audit_log(at);

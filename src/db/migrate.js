@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { loadConfig } from '../config.js';
 import { openDatabase } from './index.js';
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 // Each step takes a database from one version to the next and keeps its data. schema.sql is what
 // a new database gets, so a step must leave the same tables and indexes as it describes.
@@ -32,8 +32,8 @@ const STEPS = {
   // with the new list of kinds and every row copied over as it is. Then each row gets its kind's
   // new priority (BR-53): before M9 messages and notices were 0 and the bulk student_code 1, so
   // mail queued before the upgrade would go ahead of new login codes. The values are those of
-  // EMAIL_PRIORITY in src/services/email.js, written out here because a migration must not
-  // depend on application code that can change after it.
+  // EMAIL_PRIORITY in src/services/email.js (removed in M12), written out here because a migration
+  // must not depend on application code that can change after it.
   3(db) {
     db.exec(`CREATE TABLE email_outbox_new (
       id           INTEGER PRIMARY KEY,
@@ -72,6 +72,13 @@ const STEPS = {
       sent_at   TEXT    NOT NULL
     )`);
     db.exec('CREATE INDEX event_messages_event ON event_messages(event_id, sent_at)');
+  },
+  // M12: the site sends no email (BR-74), so the outbox goes with every email still in it, and so
+  // does the time of the last new-code request, which only "Fá nýjan kóða" used (BR-08, removed).
+  // Login codes leave the site only in the code file (BR-75). DROP TABLE also drops the index.
+  5(db) {
+    db.exec('DROP TABLE email_outbox');
+    db.exec('ALTER TABLE users DROP COLUMN code_requested_at');
   },
 };
 

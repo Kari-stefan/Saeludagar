@@ -1,7 +1,6 @@
 import { MAX_SIGNUPS_PER_DAY, MAX_SIGNUPS_PER_STUDENT } from '../config.js';
 import { toIso } from '../db/index.js';
 import { audit } from './audit.js';
-import { queueEmail } from './email.js';
 
 // BR-31: students sign up and cancel only between the opening and closing times. `phase` is
 // 'notSet', 'before', 'open' or 'after', for the messages on the pages.
@@ -85,9 +84,6 @@ export function signupFor(db, studentId, eventId) {
 const collator = new Intl.Collator('is');
 const byName = (a, b) => collator.compare(a.name, b.name);
 
-// Everyone signed up. A student deactivated by a re-import keeps a sign-up with marked attendance
-// (BR-17), so `active` is included: emails leave those students out, since the outbox never
-// sends to them (BR-03).
 // BR-68: who runs the event and who is in it, for the event page. A student who runs it is named
 // only to those who manage it (`access`, from eventAccess): for everyone else `manager` is
 // null and the page shows the host, so that students never see each other's names (BR-23). The
@@ -101,6 +97,8 @@ export function eventPeople(db, event, { loggedIn, access }) {
   };
 }
 
+// Everyone signed up. A student deactivated by a re-import keeps a sign-up with marked attendance
+// (BR-17), so `active` is included: the copied email list leaves those students out (§6).
 export function eventParticipants(db, eventId) {
   return db.prepare(`SELECT u.id, u.name, u.braut, u.email, u.active, r.attended
     FROM registrations r JOIN users u ON u.id = r.student_id
@@ -153,8 +151,7 @@ function registrationLimits(db, studentId, event, messages) {
 
 // BR-37: teachers may bypass the event's own limits, but not the student's own: 4 events, 2 on
 // one day (BR-65), and no overlaps. As for every sign-up, the event must be published (BR-32): a draft is hidden from
-// students. The student gets a signup_added email, queued with the sign-up, which does not say who
-// added them (a student who runs the event is never named to other students, BR-68).
+// students. Nothing is sent to the student (BR-74); they see the event under "Þínir viðburðir".
 // Returns { ok } or { error } (+ params/event for the message).
 export function addStudentToEvent(db, teacherId, eventId, studentId, now = new Date()) {
   return db.transaction(() => {
@@ -171,8 +168,6 @@ export function addStudentToEvent(db, teacherId, eventId, studentId, now = new D
     db.prepare('INSERT INTO registrations (event_id, student_id, added_by, created_at) VALUES (?, ?, ?, ?)')
       .run(eventId, studentId, teacherId, toIso(now));
     audit(db, 'signup.create', teacherId, eventId, studentId, { by: 'event_manager' }); // BR-56
-    const details = ['id', 'title_is', 'title_en', 'event_date', 'start_time', 'end_time', 'location'];
-    queueEmail(db, { kind: 'signup_added', userId: studentId, payload: { event: Object.fromEntries(details.map((key) => [key, event[key]])) } });
     return { ok: true };
   }).immediate();
 }

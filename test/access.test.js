@@ -117,8 +117,6 @@ describe('CSRF protection (AGENT_START §8, §9 item 3)', () => {
     const res = await browser.request('POST', '/login', undefined, { 'X-CSRF-Token': token });
     assert.equal(res.status, 400);
     assert.match(res.html, /Kennitala verður að vera 10 tölustafir/);
-    const newCode = await browser.request('POST', '/login/new-code', undefined, { 'X-CSRF-Token': token });
-    assert.equal(newCode.status, 400);
   });
 
   test('§8: a token from another session is refused, and so is a POST with no session', async () => {
@@ -126,7 +124,7 @@ describe('CSRF protection (AGENT_START §8, §9 item 3)', () => {
     const other = site.browser();
     const othersToken = await other.csrfToken();
     await mine.csrfToken();
-    const res = await mine.request('POST', '/login/new-code', { kennitala: '0000000001', _csrf: othersToken });
+    const res = await mine.request('POST', '/login', { kennitala: '0000000001', code: '123456', _csrf: othersToken });
     assert.equal(res.status, 403);
     const noSession = await site.browser().request('POST', '/login', { kennitala: '0000000001', code: '123456', _csrf: othersToken });
     assert.equal(noSession.status, 403);
@@ -179,8 +177,8 @@ describe('guests get no session from opening a page (BR-70)', () => {
     assert.equal(sessionRows(), 0);
   });
 
-  test('BR-70: opening /login or /login/new-code starts a session whose forms carry its token, and login works', async () => {
-    for (const path of ['/login', '/login/new-code']) {
+  test('BR-70: opening /login starts a session whose forms carry its token, and login works', async () => {
+    for (const path of ['/login']) {
       const browser = site.browser();
       const before = sessionRows();
       const page = collect(await browser.get(path));
@@ -262,6 +260,21 @@ describe('guests get no session from opening a page (BR-70)', () => {
     }
   });
 
+  test('BR-08, BR-70: /login/new-code answers 404 to GET and POST, and only the login page starts a guest session', async () => {
+    const browser = site.browser();
+    const before = sessionRows();
+    const page = collect(await browser.get('/login/new-code'));
+    assert.equal(page.status, 404);
+    assert.deepEqual(page.setCookies, [], 'the removed page starts no session');
+    assert.deepEqual(tokensIn(page.html), []);
+    assert.equal(sessionRows(), before);
+    // With a session and a valid token, so that only the missing route can refuse it.
+    const [token] = tokensIn(collect(await browser.get('/login')).html);
+    assert.equal(sessionRows(), before + 1, 'the login page starts one');
+    const post = collect(await browser.request('POST', '/login/new-code', { _csrf: token, kennitala: teacher.kennitala }));
+    assert.equal(post.status, 404);
+  });
+
   test('BR-70, §9 item 3: a logged-in user\'s language or theme switch without a token is refused, and so is any other guest POST', async () => {
     const browser = site.browser();
     await browser.login(teacher.kennitala, teacher.code);
@@ -274,7 +287,7 @@ describe('guests get no session from opening a page (BR-70)', () => {
 
     const guest = site.browser();
     await guest.get('/login');
-    const posts = [['/login', { kennitala: teacher.kennitala, code: teacher.code }], ['/login/new-code', { kennitala: teacher.kennitala }], ['/logout', {}]];
+    const posts = [['/login', { kennitala: teacher.kennitala, code: teacher.code }], ['/logout', {}]];
     for (const [path, form] of posts) assert.equal((await guest.request('POST', path, form)).status, 403, path);
   });
 

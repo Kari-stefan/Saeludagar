@@ -1,28 +1,100 @@
+<%#
+  BR-75, BR-76: "Innskráningarkóðar". Makes the code file the school mails the codes from, offers the
+  file the admin holds, and invalidates one account's code. No code and no kennitala is ever shown here.
+-%>
+<%
+  const token = csrfToken();
+  const allStudents = locals.chosenScope === 'all-students';
+-%>
 <%- include('../partials/header', { pageTitle: t('pages.codes') }) %>
 <h1><%= t('pages.codes') %></h1>
 <%- include('../partials/flash') %>
-<p><%= t('admin.codes.activeStudents', { count: status.activeStudents }) %></p>
+<%- include('../partials/form-errors', { errors }) %>
+<p><%= t('admin.codes.intro') %></p>
 
-<% if (status.activeStudents > 0) { -%>
-<div class="alert alert--error">
-  <p><%= t('admin.codes.warning') %></p>
-</div>
-<form method="post" action="/admin/codes">
-  <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
-  <button type="submit" class="button"><%= t('admin.codes.confirm', { count: status.activeStudents }) %></button>
-</form>
-<% } else { -%>
-<p><%= t('admin.codes.noStudents') %></p>
+<% if (file) { -%>
+<section class="panel" aria-labelledby="held-heading">
+  <h2 class="panel__title" id="held-heading"><%= t('admin.codes.heldHeading') %></h2>
+  <p><%= t('admin.codes.held', { count: file.count, time: formatTime(file.expiresAt) }) %></p>
+  <div class="button-row">
+    <a class="button" href="/admin/codes/file"><%= t('admin.codes.download') %></a>
+  </div>
+</section>
 <% } -%>
 
-<h2><%= t('admin.codes.progressHeading') %></h2>
-<ul class="stats">
-  <li><%= t('admin.codes.queued', { count: status.queued }) %></li>
-  <% if (status.sent !== null) { -%>
-  <li><%= t('admin.codes.sent', { count: status.sent, time: formatDateTime(status.lastSentAt) }) %></li>
-  <% } -%>
-  <li><%= t('admin.codes.failed', { count: status.failed }) %></li>
+<h2><%= t('admin.codes.makeHeading') %></h2>
+<form class="form" method="post" action="/admin/codes">
+  <input type="hidden" name="_csrf" value="<%= token %>">
+  <input type="hidden" name="action" value="make">
+  <fieldset class="fieldset">
+    <legend class="field__label"><%= t('admin.codes.scope') %></legend>
+    <label class="radio"><input type="radio" name="scope" value="without-code" aria-describedby="scope-without-code-hint"<% if (!allStudents) { %> checked<% } %>> <%= t('admin.codes.withoutCode', { count: counts.withoutCode }) %></label>
+    <p class="field__hint" id="scope-without-code-hint"><%= t('admin.codes.withoutCodeHint') %></p>
+    <label class="radio"><input type="radio" name="scope" value="all-students" aria-describedby="scope-all-students-warning"<% if (allStudents) { %> checked<% } %>> <%= t('admin.codes.allStudents', { count: counts.students }) %></label>
+    <div class="alert" id="scope-all-students-warning">
+      <p><%= t('admin.codes.allStudentsWarning') %></p>
+    </div>
+    <% if (errors.confirm) { -%>
+    <p class="field__error" id="confirm-error"><%= t(errors.confirm) %></p>
+    <% } -%>
+    <label class="checkbox"><input type="checkbox" name="confirm" value="1"<% if (errors.confirm) { %> aria-invalid="true" aria-describedby="confirm-error"<% } %>> <%= t('admin.codes.confirm') %></label>
+  </fieldset>
+  <p class="field__hint"><%= t('admin.codes.slow') %></p>
+  <button type="submit" class="button"><%= t('admin.codes.make') %></button>
+</form>
+<ul>
+  <li><%= t('admin.codes.onlyCopy') %></li>
+  <li><%= t('admin.codes.deleteFile') %></li>
 </ul>
-<p><%= t('admin.codes.rate', { count: maxPerMinute }) %></p>
-<p><a href="/admin/codes"><%= t('admin.codes.refresh') %></a></p>
+
+<h2><%= t('admin.codes.invalidateHeading') %></h2>
+<p><%= t('admin.codes.invalidateHelp') %></p>
+<form class="manage__search" method="get" action="/admin/codes">
+  <div class="field">
+    <label class="field__label" for="user-search"><%= t('admin.codes.searchLabel') %></label>
+    <input class="field__input" id="user-search" name="search" type="search" maxlength="100" value="<%= found.search %>">
+  </div>
+  <button type="submit" class="button"><%= t('admin.codes.search') %></button>
+</form>
+<% if (found.search) { -%>
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col"><%= t('admin.codes.name') %></th>
+        <th scope="col"><%= t('admin.codes.roleOrBraut') %></th>
+        <th scope="col"><%= t('admin.codes.email') %></th>
+        <th scope="col"><%= t('admin.codes.status') %></th>
+        <th scope="col"><span class="visually-hidden"><%= t('admin.codes.actions') %></span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% for (const user of found.users) { -%>
+      <tr>
+        <td><%= user.name %><% if (user.id === currentUser.id) { %> <%= t('admin.teachers.you') %><% } %></td>
+        <td><%= user.role === 'teacher' ? t('admin.codes.teacher') : (user.braut || '—') %></td>
+        <td><%= user.email %></td>
+        <td><%= user.has_code ? t('admin.codes.hasCode') : t('admin.codes.noCode') %></td>
+        <td>
+          <% if (user.has_code && user.id !== currentUser.id) { -%>
+          <form method="post" action="/admin/codes" class="table__actions">
+            <input type="hidden" name="_csrf" value="<%= token %>">
+            <input type="hidden" name="action" value="invalidate">
+            <input type="hidden" name="id" value="<%= user.id %>">
+            <input type="hidden" name="search" value="<%= found.search %>">
+            <button type="submit" class="button button--small button--secondary"><%= t('admin.codes.invalidate') %><span class="visually-hidden">: <%= user.name %></span></button>
+          </form>
+          <% } -%>
+        </td>
+      </tr>
+      <% } -%>
+      <% if (found.users.length === 0) { -%>
+      <tr>
+        <td colspan="5"><%= t('admin.codes.noResults') %></td>
+      </tr>
+      <% } -%>
+    </tbody>
+  </table>
+</div>
+<% } -%>
 <%- include('../partials/footer') %>

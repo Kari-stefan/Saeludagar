@@ -1,7 +1,7 @@
 import { toIso } from '../db/index.js';
 
-// BR-56: who changed a sign-up, an attendance or a course choice, and when. `actorId` is the
-// student or teacher who did it. The purge deletes the log (BR-55).
+// BR-56: who changed a sign-up, an attendance, a course choice or an Event Manager role, who made a
+// code file or invalidated a code, and when. `actorId` is the user who did it. The purge deletes the log (BR-55).
 export function audit(db, action, actorId, eventId, studentId, details = {}) {
   db.prepare('INSERT INTO audit_log (at, actor_id, action, event_id, student_id, details) VALUES (?, ?, ?, ?, ?, ?)')
     .run(toIso(), actorId, action, eventId, studentId, JSON.stringify(details));
@@ -23,13 +23,13 @@ function parseDetails(text) {
 }
 
 // BR-56: the log for the admin page, newest first, AUDIT_PAGE_SIZE entries a page. `eventId` keeps
-// one event's entries. `student` is a fragment of a student's name, matched here in JavaScript
+// one event's entries. `student` is a fragment of a user's name (any role), matched here in JavaScript
 // rather than with SQL LIKE, which ignores case only for A to Z (so "þór" finds "Þórunn"). `page`
 // is clamped into 1..pages, and `from` and `to` are the 1-based positions shown (0 when none).
 // An entry's actor, event and student are null once they no longer exist.
 export function auditEntries(db, { eventId = null, student = '', page = 1 } = {}) {
   const fragment = String(student ?? '').trim().toLocaleLowerCase('is');
-  const studentIds = fragment === '' ? null : db.prepare("SELECT id, name FROM users WHERE role = 'student'").all()
+  const studentIds = fragment === '' ? null : db.prepare('SELECT id, name FROM users').all()
     .filter((row) => String(row.name ?? '').toLocaleLowerCase('is').includes(fragment))
     .map((row) => row.id);
   const filter = { eventId: eventId ?? null, students: studentIds === null ? null : JSON.stringify(studentIds) };

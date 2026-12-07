@@ -67,6 +67,11 @@ export function formatDateTime(lang, iso) {
   return t(lang, 'format.dateTime', { date: dateFormats[lang].format(date), time: timeFormats[lang].format(date) });
 }
 
+// "14:05", the time of day alone; iso is an ISO-8601 UTC timestamp.
+export function formatTime(lang, iso) {
+  return timeFormats[lang].format(new Date(iso));
+}
+
 // "kl. 10:00–12:00" / "10:00–12:00"; start and end are 'HH:MM'.
 export function formatTimeRange(lang, start, end) {
   return t(lang, 'format.timeRange', { start, end });

@@ -1,6 +1,5 @@
 import { toIso } from '../db/index.js';
 import { eventText } from '../i18n/index.js';
-import { queueEmail } from './email.js';
 import { MAX_IMAGES_PER_EVENT } from './images.js';
 import { isValidDay } from './settings.js';
 
@@ -91,7 +90,7 @@ export function eventImages(db, eventId) {
   return db.prepare('SELECT id, file FROM event_images WHERE event_id = ? ORDER BY position, id').all(eventId);
 }
 
-// BR-73 "Tilkynningar": the messages sent to an event's participants (BR-50), newest first.
+// BR-73 "Tilkynningar": the messages posted to an event's participants (BR-50), newest first.
 // Whoever calls it decides who may see them.
 export function eventMessages(db, eventId) {
   return db.prepare('SELECT id, subject, body, sent_at FROM event_messages WHERE event_id = ? ORDER BY sent_at DESC, id DESC').all(eventId);
@@ -292,19 +291,11 @@ export function createEvent(db, ownerId, values, imageFiles = []) {
   })();
 }
 
-// The details students are told about when they change (BR-28), and the event's titles for emails.
-const WHEN_AND_WHERE = ['event_date', 'start_time', 'end_time', 'location'];
-const pick = (event, keys) => Object.fromEntries(keys.map((key) => [key, event[key]]));
-
-function studentsOf(db, eventId) {
-  return db.prepare('SELECT student_id FROM registrations WHERE event_id = ?').pluck().all(eventId);
-}
-
-// BR-28: a published event can still be edited. If the date, times or location change, every
-// student signed up gets an email. Existing sign-ups are not checked again. `removeImages` are
-// the ids of saved images to drop and `addImages` the names of new files, which go last (BR-27).
-// Returns { changed, removed } (the changed fields, and the files of the dropped images, for the
-// caller to delete) or { field, error }.
+// BR-28: a published event can still be edited. A change of date, times or location sends
+// nothing (BR-74), and existing sign-ups are not checked again. `removeImages` are the ids of
+// saved images to drop and `addImages` the names of new files, which go last (BR-27).
+// Returns { removed } (the files of the dropped images, for the caller to delete) or
+// { field, error }.
 export function updateEvent(db, event, values, { addImages: added = [], removeImages = [] } = {}) {
   return db.transaction(() => {
     const problem = recheck(db, values, event.id);
@@ -316,7 +307,6 @@ export function updateEvent(db, event, values, { addImages: added = [], removeIm
       return { field: 'images', error: 'events.errors.tooManyImages' };
     }
     const c = columns(values);
-    const changed = Object.keys(c).filter((key) => c[key] !== event[key]);
     db.prepare(`UPDATE events SET title_is = ?, title_en = ?, short_description_is = ?, short_description_en = ?,
       description_is = ?, description_en = ?, host = ?, capacity = ?, fee_isk = ?, event_date = ?, start_time = ?, end_time = ?,
       location = ?, updated_at = ? WHERE id = ?`).run(c.title_is, c.title_en, c.short_description_is, c.short_description_en,
@@ -326,16 +316,7 @@ export function updateEvent(db, event, values, { addImages: added = [], removeIm
     const drop = db.prepare('DELETE FROM event_images WHERE id = ?');
     for (const image of dropped) drop.run(image.id);
     addImages(db, event.id, added);
-
-    if (WHEN_AND_WHERE.some((key) => changed.includes(key))) {
-      const payload = {
-        event: { id: event.id, title_is: c.title_is, title_en: c.title_en },
-        before: pick(event, WHEN_AND_WHERE),
-        after: pick(c, WHEN_AND_WHERE),
-      };
-      for (const studentId of studentsOf(db, event.id)) queueEmail(db, { kind: 'event_changed', userId: studentId, payload });
-    }
-    return { changed, removed: dropped.map((image) => image.file) };
+    return { removed: dropped.map((image) => image.file) };
   })();
 }
 
@@ -343,8 +324,8 @@ export function publishEvent(db, event) {
   db.prepare("UPDATE events SET status = 'published', updated_at = ? WHERE id = ? AND status = 'draft'").run(toIso(), event.id);
 }
 
-// BR-29: blocked once attendance has been marked. Otherwise every student signed up gets an
-// email, and their sign-ups go with the event (recorded in the audit log, BR-56).
+// BR-29: blocked once attendance has been marked. Otherwise the sign-ups go with the event
+// (recorded in the audit log, BR-56). Nobody is told (BR-74).
 // Returns { error } or { images } (the files to delete).
 export function deleteEvent(db, event, actorId) {
   return db.transaction(() => {
@@ -352,8 +333,6 @@ export function deleteEvent(db, event, actorId) {
     const current = getEvent(db, event.id);
     if (!current) return { images: [] };
     if (current.attended > 0) return { error: 'events.errors.attendanceMarked' };
-    const payload = { event: { ...pick(event, ['title_is', 'title_en']), ...pick(event, WHEN_AND_WHERE) } };
-    for (const studentId of studentsOf(db, event.id)) queueEmail(db, { kind: 'event_deleted', userId: studentId, payload });
     db.prepare(`INSERT INTO audit_log (at, actor_id, action, event_id, student_id, details)
       SELECT ?, ?, 'signup.delete', event_id, student_id, '{"reason":"event_deleted"}' FROM registrations WHERE event_id = ?`)
       .run(toIso(), actorId, event.id);
@@ -390,7 +369,7 @@ export function ownerCandidates(db, event) {
 // BR-72: an admin (checked by the route) moves an event to another active event manager, who gets
 // everything the owner had; a co-teacher link of theirs to the event goes. The former owner keeps
 // no access unless added as a co-teacher. Sign-ups, attendance and the event's details stay as
-// they are, and nobody is emailed. The candidate is checked again against the owner as stored.
+// they are. The candidate is checked again against the owner as stored.
 // Returns { ok, owner } (the new owner's { id, name }) or { error }.
 export function moveEvent(db, event, ownerId) {
   return db.transaction(() => {

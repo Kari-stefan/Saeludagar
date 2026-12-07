@@ -1,7 +1,7 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toIso } from '../src/db/index.js';
-import { codeFrom, insertEvent, startSite } from './helpers.js';
+import { insertEvent, startSite } from './helpers.js';
 
 describe('teacher accounts (BR-10 to BR-12)', () => {
   let site;
@@ -28,25 +28,23 @@ describe('teacher accounts (BR-10 to BR-12)', () => {
     return res;
   }
 
-  test('BR-10: the admin creates a teacher, who gets a code by email and can log in', async () => {
+  test('BR-10, BR-74: the admin creates a teacher, who has no code and cannot log in until the next code file, and the page says so', async () => {
+    const form = (await adminBrowser.get('/admin/teachers')).html;
+    assert.match(form, /<p>Aðgangurinn fær kóða með næstu kóðaskrá undir „Innskráningarkóðar“\.<\/p>/);
     await createTeacher({ name: 'Jón Kennari', email: 'jon@example.is', kennitala: '000000-0101' });
     const page = await adminBrowser.get('/admin/teachers');
-    assert.match(page.html, /Aðgangur stofnaður: Jón Kennari\. Kóði verður sendur á jon@example\.is\./);
+    assert.match(page.html, /Aðgangur stofnaður: Jón Kennari\. Hann hefur engan kóða fyrr en næsta kóðaskrá er búin til undir „Innskráningarkóðar“\./);
+    assert.doesNotMatch(page.html, /verður sendur/);
     assert.match(page.html, /<td>Jón Kennari<\/td>\s*<td>jon@example\.is<\/td>\s*<td>Kennaraaðgangur<\/td>\s*<td>Nei<\/td>\s*<td>Virkur<\/td>/);
 
     const row = teacherRow('0000000101');
     assert.equal(row.role, 'teacher');
     assert.equal(row.is_admin, 0);
     assert.equal(row.active, 1);
-    assert.equal(row.code_hash, null, 'the worker generates the code when it sends the email');
-    assert.ok(row.code_requested_at);
-    const queued = site.db.prepare('SELECT kind, priority, payload FROM email_outbox WHERE user_id = ?').all(row.id);
-    assert.deepEqual(queued, [{ kind: 'teacher_code', priority: 0, payload: null }]);
-
-    const [email] = await site.sendEmails();
-    assert.deepEqual(email.to, { name: 'Jón Kennari', address: 'jon@example.is' });
-    const login = await site.browser().login('0000000101', codeFrom(email));
-    assert.equal(login.location, '/');
+    assert.equal(row.code_hash, null, 'no code until the next code file (BR-75)');
+    for (const code of ['000000', '123456']) {
+      assert.equal((await site.browser().login('0000000101', code)).status, 401, 'an account without a code cannot log in');
+    }
   });
 
   test('BR-10: the form checks every field and keeps the kennitala out of the page', async () => {
@@ -70,15 +68,15 @@ describe('teacher accounts (BR-10 to BR-12)', () => {
     assert.equal(site.db.prepare("SELECT COUNT(*) FROM users WHERE name = 'Afrit'").pluck().get(), 0);
   });
 
-  test('BR-11: the admin sends a teacher a new code; the old one stops working once it is sent', async () => {
+  test('BR-11: there is no "send a new code" button, and the new-code action is refused and changes nothing', async () => {
     const teacher = await site.addUser({ name: 'Gömul Kóði', email: 'gomul@example.is', code: '123123' });
-    const res = await act('new-code', teacher.id);
-    assert.equal(res.location, '/admin/teachers');
-    assert.match((await adminBrowser.get('/admin/teachers')).html, /Nýr kóði verður sendur á gomul@example\.is\./);
-    const [email] = await site.sendEmails();
-    assert.equal(email.subject, 'Kóði fyrir Sæludagavefinn / Your code for the Sæludagar website');
-    assert.equal((await site.browser().login(teacher.kennitala, '123123')).status, 401);
-    assert.equal((await site.browser().login(teacher.kennitala, codeFrom(email))).location, '/');
+    const page = (await adminBrowser.get('/admin/teachers')).html;
+    assert.doesNotMatch(page, /value="new-code"|Senda nýjan kóða/);
+    const hash = () => site.db.prepare('SELECT code_hash FROM users WHERE id = ?').pluck().get(teacher.id);
+    const before = hash();
+    assert.equal((await act('new-code', teacher.id)).status, 400);
+    assert.equal(hash(), before);
+    assert.equal((await site.browser().login(teacher.kennitala, '123123')).location, '/', 'the code still works');
   });
 
   test('BR-11: a deactivated teacher loses their sessions and cannot log in; their events stay', async () => {
@@ -123,18 +121,6 @@ describe('teacher accounts (BR-10 to BR-12)', () => {
     const page = (await adminBrowser.get('/admin/teachers')).html;
     assert.match(page, /Aðgangur gerður óvirkur: Tómas Tómhentur</);
     assert.doesNotMatch(page, /Fjöldi viðburða/);
-  });
-
-  test('BR-11: a code queued for a teacher who is then deactivated is never sent', async () => {
-    const teacher = await site.addUser({ name: 'Bið Kennari' });
-    await act('new-code', teacher.id);
-    await act('deactivate', teacher.id);
-    assert.deepEqual(await site.sendEmails(), []);
-    assert.equal(site.db.prepare('SELECT COUNT(*) FROM email_outbox WHERE user_id = ?').pluck().get(teacher.id), 0);
-    const res = await act('new-code', teacher.id);
-    assert.equal(res.location, '/admin/teachers');
-    assert.match((await adminBrowser.get('/admin/teachers')).html, /Virkjaðu aðganginn fyrst\./);
-    assert.equal(site.db.prepare('SELECT COUNT(*) FROM email_outbox WHERE user_id = ?').pluck().get(teacher.id), 0);
   });
 
   test('BR-11: granting and revoking the admin flag takes effect at once', async () => {
@@ -289,17 +275,6 @@ describe('teacher accounts (BR-10 to BR-12)', () => {
     assert.equal((await dualBrowser.post('/admin/teachers', { action: 'promote-event-manager', id: String(student.id) })).status, 403);
   });
 
-  test('BR-11: sending a teacher a new code twice leaves one waiting email', async () => {
-    site.db.exec('DELETE FROM email_outbox');
-    const row = site.db.prepare("SELECT id FROM users WHERE name = 'Jón Kennari'").get();
-    for (let i = 0; i < 2; i += 1) {
-      const res = await adminBrowser.post('/admin/teachers', { action: 'new-code', id: String(row.id) });
-      assert.equal(res.status, 303);
-    }
-    assert.deepEqual(site.db.prepare('SELECT kind, priority FROM email_outbox WHERE user_id = ?').all(row.id), [{ kind: 'teacher_code', priority: 0 }]);
-    site.db.exec('DELETE FROM email_outbox');
-  });
-
   test('the teacher list shows name, email, admin and active, sorted by name', async () => {
     const page = await adminBrowser.get('/admin/teachers');
     const names = [...page.html.matchAll(/<tr>\s*<td>([^<]+?)(?: \(þú\))?<\/td>/g)].map((m) => m[1]);
@@ -309,42 +284,33 @@ describe('teacher accounts (BR-10 to BR-12)', () => {
     assert.match(page.html, /<th scope="col">Netfang<\/th>/);
   });
 
-  test('§6: the admin home shows the email outbox status and links to every admin page', async () => {
-    site.db.exec('DELETE FROM email_outbox');
-    const now = toIso();
-    const insert = site.db.prepare(`INSERT INTO email_outbox (kind, user_id, created_at, next_try_at, attempts, last_error)
-      VALUES ('teacher_code', ?, ?, ?, ?, ?)`);
-    insert.run(admin.id, now, now, 0, null);
-    insert.run(admin.id, now, now, 2, 'Timeout');
-    insert.run(admin.id, now, null, 6, 'Rejected');
+  test('§6, BR-74: the admin home links to every admin page and shows no email queue', async () => {
     const page = await adminBrowser.get('/admin');
-    assert.match(page.html, /Í biðröð: 2/);
-    assert.match(page.html, /Tókst ekki að senda: 1/);
     for (const path of ['settings', 'import', 'codes', 'teachers', 'events', 'export', 'purge', 'audit']) {
       assert.match(page.html, new RegExp(`href="/admin/${path}"`));
     }
-    site.db.exec('DELETE FROM email_outbox');
+    assert.doesNotMatch(page.html, /Í biðröð|Tókst ekki að senda|Senda kóða/);
   });
 
-  test('§6: the admin home is a bento grid of eight cards, each a link with an icon, a title and a description', async () => {
+  test('§6, BR-75: the admin home is a bento grid of eight cards, each a link with an icon, a title and a description', async () => {
     const page = await adminBrowser.get('/admin');
     const cards = [...page.html.matchAll(/<li class="bento__item bento__item--(\w+)"><a class="bento__card" href="([^"]+)">([\s\S]*?)<\/a><\/li>/g)];
     assert.deepEqual(cards.map((m) => [m[1], m[2]]), [
       ['settings', '/admin/settings'], ['import', '/admin/import'], ['codes', '/admin/codes'], ['teachers', '/admin/teachers'],
       ['events', '/admin/events'], ['export', '/admin/export'], ['purge', '/admin/purge'], ['audit', '/admin/audit'],
     ]);
-    const titles = ['Dagsetningar og frestir', 'Innflutningur nemenda', 'Senda kóða', 'Viðburðastjórar', 'Allir viðburðir', 'Útflutningur fyrir skrifstofu', 'Hreinsun gagna', 'Aðgerðaskrá'];
+    const titles = ['Dagsetningar og frestir', 'Innflutningur nemenda', 'Innskráningarkóðar', 'Viðburðastjórar', 'Allir viðburðir', 'Útflutningur fyrir skrifstofu', 'Hreinsun gagna', 'Aðgerðaskrá'];
     cards.forEach((m, i) => {
       assert.match(m[3], /<span class="bento__icon"><svg class="icon"/, m[1]);
       assert.ok(m[3].includes(`<span class="bento__title">${titles[i]}</span>`), m[1]);
       assert.match(m[3], /<span class="bento__text">[^<]{15,}<\/span>/, m[1]);
     });
-    assert.match(page.html, /Sendu öllum nemendum nýjan innskráningarkóða\./);
+    assert.match(page.html, /Lestu inn nemendalista úr CSV-skrá\./);
+    assert.match(cards[2][3], /<span class="bento__meta"><span>Án kóða: \d+<\/span><\/span>/, 'the count is on the "Innskráningarkóðar" card');
     assert.doesNotMatch(page.html, /<h2>Dagsetningar og frestir<\/h2>|<h2>Tölvupóstur<\/h2>|<dl class="facts">/);
     assert.equal(page.html.match(/<h2[ >]/g), null, 'the cards are not headings');
-    assert.match(cards[2][3], /bento__meta"><span>Í biðröð: \d+<\/span><span>Tókst ekki að senda: \d+<\/span><\/span>/, 'the queue is on the "Senda kóða" card');
     await adminBrowser.post('/language', { lang: 'en', returnTo: '/admin' });
-    assert.match((await adminBrowser.get('/admin')).html, /Send every student a new login code\./);
+    assert.match((await adminBrowser.get('/admin')).html, /Import the student list from a CSV file\./);
     await adminBrowser.post('/language', { lang: 'is', returnTo: '/admin' });
   });
 });

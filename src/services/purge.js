@@ -38,7 +38,6 @@ function deleteStudentData(db, newOwnerId, now) {
   db.prepare('DELETE FROM registrations').run();
   db.prepare('DELETE FROM event_messages').run();
   db.prepare("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE role = 'student')").run();
-  db.prepare("DELETE FROM email_outbox WHERE user_id IN (SELECT id FROM users WHERE role = 'student')").run();
   db.prepare('DELETE FROM audit_log').run();
   db.prepare("DELETE FROM users WHERE role = 'student'").run();
   db.prepare("UPDATE events SET status = 'draft', updated_at = ?").run(at);

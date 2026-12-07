@@ -4,9 +4,10 @@ import { promisify } from 'node:util';
 const scrypt = promisify(crypto.scrypt);
 const HASH_BYTES = 32;
 
-// BR-06: every account has a personal 6-digit code, stored only as a hash (AGENT_START §8).
+// BR-06: every account has a personal 6-digit code, stored only as a hash (AGENT_START §8). The
+// first digit is never 0, so a spreadsheet that opens the code file (BR-75) cannot drop it.
 export function generateCode() {
-  return String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+  return String(crypto.randomInt(100_000, 1_000_000));
 }
 
 // Self-describing format: scrypt$<salt>$<hash>, with a random 16-byte salt per code.
