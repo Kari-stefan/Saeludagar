@@ -133,9 +133,9 @@ CREATE TABLE audit_log (
   id          INTEGER PRIMARY KEY,
   at          TEXT    NOT NULL,
   actor_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
-  action      TEXT    NOT NULL,   -- 'signup.create','signup.delete','attendance.set','attendance.unset','choice.set','choice.clear','event-manager.grant','event-manager.revoke'
+  action      TEXT    NOT NULL,   -- 'signup.create','signup.delete','attendance.set','attendance.unset','choice.set','choice.clear','event-manager.grant','event-manager.revoke','code-file.make','code.invalidate'
   event_id    INTEGER,            -- no FK, so entries survive event deletion until the purge
-  student_id  INTEGER,
+  student_id  INTEGER,            -- the user the entry is about; for 'code.invalidate' it can be a teacher
   details     TEXT                -- JSON
 );
 CREATE INDEX audit_at ON audit_log(at);

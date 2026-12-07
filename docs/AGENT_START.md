@@ -118,7 +118,8 @@ Each rule has an ID that tests and section 16 refer to. In these rules, "teacher
   - When nobody is in the chosen scope, nothing is made and the page says so.
   - The site's part ends with the download. The admin sends the codes from the school's own mail system (for example with a mail merge); the site does not send them and does not know whether they were sent.
   - The admin home card and the import page show how many active users have no code. The import page then shows a button to the code file page ("Flytja út innskráningarkóða" / "Export verification codes"), so that after an import the admin is led straight to it.
-- **BR-76** "Ógilda kóða" (invalidate a code): on `/admin/codes` an admin can search the active accounts, students and teachers, by a fragment of the name. At most 20 results are shown, each with name, role or braut, email address and whether the account has a code. The admin can invalidate one account's code. That account then has no code and cannot log in, its sessions are deleted, and it is in the next "users without a code" file (BR-75). An admin cannot invalidate their own code; another admin can. This replaces both "Fá nýjan kóða" and sending a teacher a new code, and it is the way to handle a lost code, a code that never arrived and a code someone else has learned (decided 4 December 2026).
+  - Making a file is written to the audit log (BR-56): who made it, when, the scope and the number of codes in it. Nothing is written when no file was made (decided 7 December 2026).
+- **BR-76** "Ógilda kóða" (invalidate a code): on `/admin/codes` an admin can search the active accounts, students and teachers, by a fragment of the name. At most 20 results are shown, each with name, role or braut, email address and whether the account has a code. The admin can invalidate one account's code. That account then has no code and cannot log in, its sessions are deleted, and it is in the next "users without a code" file (BR-75). An admin cannot invalidate their own code; another admin can. This replaces both "Fá nýjan kóða" and sending a teacher a new code, and it is the way to handle a lost code, a code that never arrived and a code someone else has learned (decided 4 December 2026). Invalidating a code is written to the audit log (BR-56): who did it, when, and whose code it was. A refused request writes nothing (decided 7 December 2026).
 
 ### Student data
 - **BR-14** Student data comes only from a CSV file that an admin uploads, in the format in section 8 (one row per student per course).
@@ -219,7 +220,7 @@ Each rule has an ID that tests and section 16 refer to. In these rules, "teacher
   - It sets every event back to draft.
   - Teacher accounts and events are kept. An event owned by a student who is an event manager (BR-67) is kept too: it moves to the admin who runs the purge (decided 17 November 2026), and the student's co-teacher links are removed with the student. The automatic purge, which no admin runs, gives such an event to the active admin whose account is oldest, or to the oldest admin account when none is active. With no admin account at all it cannot keep such an event, so it changes nothing, logs why, and tries again at the next check.
   - The settings page refuses a course-choice deadline that would make the automatic purge run at once: one that passed 30 days ago or more with no purge since. A mistyped date therefore cannot delete the student data; an admin who wants the data gone uses the purge page (decided 20 November 2026).
-- **BR-56** The system keeps an audit log of who changed attendance, sign-ups and course choices, and of who gave or took away the event-manager role (BR-67), and when. Admins can view it. The purge deletes it.
+- **BR-56** The system keeps an audit log of who changed attendance, sign-ups and course choices, of who gave or took away the event-manager role (BR-67), and of who made a code file or invalidated a code (BR-75, BR-76), and when. An entry about a code file holds its scope and its number of codes, and an entry about an invalidated code holds whose code it was; neither ever holds a code. Admins can view it. The purge deletes it. (The code entries were added on 7 December 2026, open question 29.)
 
 ### Privacy and language
 - **BR-57** The only cookie the site sets is the session cookie. There is no analytics or tracking. A visitor who is not logged in gets no cookie from opening a page, other than the login page (BR-70).
@@ -361,7 +362,7 @@ Each rule has an ID that tests and section 16 refer to. In these rules, "teacher
 | `GET /admin/events` | All events | Every event with its owner, date and time, status and "n / max", linking to the management page. |
 | `GET /admin/export` + `GET /admin/export.csv` | Office export | A download button, a "provisional" label before the deadline and a "final" label after it, the number of rows, the number of rows without a course, and a reminder that the file holds kennitölur. The file has the eighth column `merkt_af` (BR-48). |
 | `GET/POST /admin/purge` | Purge | A description of what will be deleted and what is kept, and a reminder to download the office export first, with a link to it. A warning while the course-choice deadline has not passed, or is not set, because the export is not final then (BR-55). A typed confirmation: the admin types the word the page shows, "EYÐA" in Icelandic and "DELETE" in English; either word is accepted, in capitals or not, and anything else deletes nothing and shows an error on the field. The date of the automatic purge, 30 days after the deadline, or why none is due: no deadline is set, or the data was already purged after this deadline. The date of the last purge, once there has been one. |
-| `GET /admin/audit` | Audit log | Newest first, 100 entries a page, filterable by event and by student name, showing who, what and when. An event or a person that no longer exists is shown as such. |
+| `GET /admin/audit` | Audit log | Newest first, 100 entries a page, showing who, what and when, the event, and the user the entry is about ("Notandi"). Filterable by event and by a fragment of that user's name, student or teacher (changed 7 December 2026: until then the column was "Nemandi" and the filter matched students only; an invalidated code can be a teacher's, BR-76). An entry about a code file shows its scope and its number of codes. An event or a person that no longer exists is shown as such. |
 
 ### Errors
 403, 404 and 500 pages, bilingual. Production error pages show no stack traces.
@@ -509,9 +510,9 @@ CREATE TABLE audit_log (
   id          INTEGER PRIMARY KEY,
   at          TEXT    NOT NULL,
   actor_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
-  action      TEXT    NOT NULL,   -- 'signup.create','signup.delete','attendance.set','attendance.unset','choice.set','choice.clear','event-manager.grant','event-manager.revoke'
+  action      TEXT    NOT NULL,   -- 'signup.create','signup.delete','attendance.set','attendance.unset','choice.set','choice.clear','event-manager.grant','event-manager.revoke','code-file.make','code.invalidate'
   event_id    INTEGER,            -- no FK, so entries survive event deletion until the purge
-  student_id  INTEGER,
+  student_id  INTEGER,            -- the user the entry is about; for 'code.invalidate' it can be a teacher
   details     TEXT                -- JSON
 );
 CREATE INDEX audit_at ON audit_log(at);
@@ -627,7 +628,8 @@ This replaced the "Email (SMTP)" subsection on 4 December 2026: the site sends n
 - **Holding the file:** in the server's memory only, never on disk and never in the database, keyed to the admin's account. It is discarded 10 minutes after it was made; until then that admin can download it as often as needed. Making a new file discards that admin's earlier one. A restart of the site discards every file held.
 - **Response headers** for `GET /admin/codes/file`: `Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment` with the file name, and `Cache-Control: no-store`, because the file holds codes.
 - **Invalidating a code (BR-76):** the search matches a fragment of the name among active students and teachers, at most 20 results, sorted by name. Invalidating sets the account's code hash to NULL and deletes its sessions, in one transaction. The server refuses it for the admin's own account, and for an account that is not active, and changes nothing.
-- **Logs:** making a file or invalidating a code writes no code, kennitala or email address to the logs (section 9, item 10). Neither is written to the audit log (BR-56).
+- **Logs:** making a file or invalidating a code writes no code, kennitala or email address to the logs (section 9, item 10).
+- **Audit log (BR-56):** making a file writes one entry, `code-file.make`, in the same transaction as the hashes: the admin as the actor, and as details the scope and the number of codes written. No entry is written when no hash was written. Invalidating a code writes one entry, `code.invalidate`, in the same transaction as the change: the admin as the actor, and the account in `student_id`. A refused request writes no entry. No entry holds a code, a kennitala or an email address. Schema version 6 already holds these entries: `action` is free text, so nothing in the data model changes.
 
 ### Absence-system handoff (office export)
 - The file is served at `GET /admin/export.csv`, for admins only.
@@ -1168,13 +1170,14 @@ Do:
 - **The code file (BR-75):** the "Innskráningarkóðar" page with both scopes, the download and the in-memory holding (section 8, The code file).
 - **Invalidating a code (BR-76):** the name search and "Ógilda kóða" on the same page.
 - **Counts and buttons (BR-75):** the number of active users without a code on the admin home card and the import page, and "Flytja út innskráningarkóða" on the import page.
+- **Audit entries (BR-56, added 7 December 2026):** making a code file and invalidating a code are written to the audit log (section 8, The code file). On the audit log page the last column is "Notandi" and the name filter matches every user (§6).
 - **Teacher accounts (BR-10, BR-11):** creating a teacher sends nothing and the page says the account has no code until the next code file; "send a new code" goes from "Viðburðastjórar".
 - **Texts:** the login page and the "Upplýsingar" answer about logging in (§6); the privacy notice (BR-58) says how the code reaches the person and no longer mentions when a code was last sent.
 - **Data model (section 7):** schema version 6, with a migration step from 5 to 6 that drops `email_outbox`, its index and `users.code_requested_at`, keeping every other row.
 - **Docs:** `README.md`, `docs/run.md`, `docs/architecture.md` and `docs/conventions.md` no longer describe email. The README tells the admin how to send the codes from the school's own mail system, gives a text for that email to start from (open question 20), tells the admin to delete the file once the codes are sent, and tells the school to keep at least two admin accounts (open question 27).
 
 Acceptance:
-- Each of BR-74, BR-75 and BR-76, and each amended rule (BR-06, BR-10, BR-11, BR-28, BR-29, BR-37, BR-50, BR-55, BR-58, BR-70, BR-73), has a test named with its ID.
+- Each of BR-74, BR-75 and BR-76, and each amended rule (BR-06, BR-10, BR-11, BR-28, BR-29, BR-37, BR-50, BR-55, BR-56, BR-58, BR-70, BR-73), has a test named with its ID.
 - `npm test` passes.
 - `/login/new-code` answers 404.
 - After a code file is made, no code and no kennitala is in the database file or the logs.
@@ -1230,7 +1233,7 @@ Each item names the section or milestone it blocks and what to do until it is an
 | 26 | **Access to a mailbox for the inbox (M11).** The school's kerfisstjóri must decide which mailbox the inbox shows (a shared mailbox for Sæludagar is safer than the school's main one, which holds mail that has nothing to do with Sæludagar) and register an app for the site in the school's Microsoft Entra ID: the tenant ID, the client ID, a client secret or certificate, and the right to read mail and mark it read in that one mailbox only. Microsoft's way to limit an app to one mailbox is "RBAC for Applications" in Exchange Online (the "Application Mail.ReadWrite" role with a scope that holds only that mailbox), which replaces the older application access policies; the same permission must then not also be granted for the whole organisation in Entra ID, or the limit does not hold (checked against Microsoft's documentation on 30 November 2026; check again when M11 starts). The server must also be able to reach `login.microsoftonline.com` and `graph.microsoft.com`. The data protection officer should see this before it is used (open question 11). | M11 | Do not build the inbox, and do not show "Innhólf". |
 | 27 | **A lone admin who loses their code.** With no way to ask for a new code, an admin who loses their code needs another admin to invalidate it and make a code file (BR-76). Should there be a command on the server that gives an account a new code? | Nothing | The README tells the school to keep at least two admin accounts. |
 | 28 | **Telling participants about a change.** Now that no email is sent, should the site itself show participants that an event's day, time or place changed, or that an event was deleted, for example as an automatic entry under "Tilkynningar"? | Nothing | The site shows nothing; managers post a message or email the participants themselves (BR-28, BR-29). |
-| 29 | **A record of who made a code file.** An admin can invalidate any account's code, another admin's included, and then make a "Notendur án kóða" file that holds that account's new code (BR-75, BR-76). Neither step is written to the audit log (BR-56), so nothing records who did it. Should making a code file and invalidating a code be written to the audit log? | Nothing | Not recorded. That is the builder's choice in M12, for the project owner to confirm or change; it is not among the accepted trade-offs in section 9, item 13. |
+| 29 | **A record of who made a code file.** An admin can invalidate any account's code, another admin's included, and then make a "Notendur án kóða" file that holds that account's new code (BR-75, BR-76). Until 7 December 2026 neither step was written to the audit log (BR-56), so nothing recorded who did it. Should making a code file and invalidating a code be written to the audit log? Answered on 7 December 2026: yes, both (BR-56). | BR-56, BR-75, BR-76, M12 | Built in M12. |
 
 ---
 
@@ -1315,7 +1318,7 @@ Older drafts on the `kari` and `Andri` git branches mentioned the roles "Gestur"
 | BR-53 | Removed on 4 December 2026 (COD; BR-74). It was: INT; AUD A-05 (send order by priority) |
 | BR-54 | INT |
 | BR-55 | INT; the project owner's decisions of 17 and 20 November 2026 (open questions 22 and 24); RED (the purge deletes the kept messages, BR-73); COD (no queued emails to delete) |
-| BR-56 | INT; #52 (the event-manager role) |
+| BR-56 | INT; #52 (the event-manager role); COD (the code file and invalidated codes, open question 29) |
 | BR-57 | INT; AUD A-03 (no cookie for a guest, BR-70); COD ("Fá nýjan kóða" removed) |
 | BR-58 | INT; AUD A-01 (a privacy notice replaces "no privacy page"); decided 24 November 2026; RED (the contact address moved to the footer); COD (how the code reaches the person) |
 | BR-59 | INT (bilingual from the start, changed during the interview) |
